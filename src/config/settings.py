@@ -281,5 +281,7 @@ if SENTRY_DSN:
         dsn=SENTRY_DSN,
         integrations=[DjangoIntegration()],
         traces_sample_rate=float(os.getenv('SENTRY_TRACES_SAMPLE_RATE', '0')),
-        send_default_pii=False,
+        # sentry-sdk 3 replaced send_default_pii with data_collection: no user
+        # identity (id, IP, email) and no cookies, as send_default_pii=False did.
+        data_collection={'user_info': False, 'cookies': {'mode': 'off'}},
     )
