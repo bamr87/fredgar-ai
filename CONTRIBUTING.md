@@ -48,9 +48,10 @@ python manage.py runserver
 From the repository root:
 
 ```bash
-ruff check src tests
+ruff check src tests edgar-pipeline
 ruff format src tests
 pytest -q
+(cd edgar-pipeline && pytest -q)    # the EDGAR pipeline subproject, its own pytest rootdir
 ```
 
 Coverage thresholds apply in Docker CI (`docker compose --profile ci`); local `pytest` runs without the coverage gate unless you pass the same flags as [`docker/ci.sh`](docker/ci.sh).

@@ -48,7 +48,25 @@ jobs:
             requirements.txt
             requirements-dev.txt
       - run: pip install ruff
-      - run: ruff check src tests
+      - run: ruff check src tests edgar-pipeline
+
+  # The EDGAR pipeline subproject (docs/adr/0002-absorb-edgar-pipeline.md) is its
+  # own package and pytest rootdir, so it is tested apart from the Django suite.
+  # The lint job above covers it with Ruff.
+  edgar-pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: edgar-pipeline/pyproject.toml
+      - run: pip install -e './edgar-pipeline[dev]'
+      - name: Pytest
+        working-directory: edgar-pipeline
+        run: pytest
 
   typecheck:
     runs-on: ubuntu-latest

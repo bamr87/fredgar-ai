@@ -12,7 +12,7 @@ COV_ARGS := --cov=warehouse --cov=config --cov=sec_edgar --cov=public_data --cov
 # the schema kit, so neither may be reflowed by hand.
 PROSE_EXCLUDES := --exclude '(^|/)SCHEMA\.md$$' --exclude '(^|/)CHANGELOG\.md$$'
 
-.PHONY: help install lint format typecheck test migrations check audit precommit all prose prose-fix
+.PHONY: help install lint format typecheck test pipeline migrations check audit precommit all prose prose-fix
 
 help:  ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -22,7 +22,7 @@ install:  ## Install runtime + dev dependencies
 	pip install -r requirements.txt -r requirements-dev.txt
 
 lint:  ## Ruff lint (matches CI lint job)
-	ruff check src tests
+	ruff check src tests edgar-pipeline
 
 format:  ## Ruff auto-format
 	ruff format src tests
@@ -32,6 +32,9 @@ typecheck:  ## Mypy (advisory; matches CI typecheck job)
 
 test:  ## Pytest with coverage gate (matches docker/ci.sh)
 	pytest -q $(COV_ARGS)
+
+pipeline:  ## EDGAR pipeline subproject tests (matches CI edgar-pipeline job)
+	cd edgar-pipeline && pytest -q
 
 migrations:  ## Fail if model changes lack migrations (matches CI)
 	python src/manage.py makemigrations --check --dry-run
@@ -51,6 +54,6 @@ prose-fix:  ## Unwrap soft-wrapped markdown (never touches CHANGELOG.md / SCHEMA
 precommit:  ## Run all pre-commit hooks on the repo
 	pre-commit run --all-files
 
-all: lint migrations test  ## Run the blocking CI checks (lint + migrations + tests)
+all: lint migrations test pipeline  ## Run the blocking CI checks (lint + migrations + tests)
 
-ci: lint migrations test typecheck audit  ## Everything, incl. advisory typecheck + audit
+ci: lint migrations test pipeline typecheck audit  ## Everything, incl. advisory typecheck + audit

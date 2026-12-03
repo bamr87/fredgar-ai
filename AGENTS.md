@@ -6,7 +6,7 @@
 
 ## What this repo is
 
-**Fredgar AI** (FRED + EDGAR, with AI) aims to become the ultimate open home for all things financial, and today serves SEC EDGAR company data (filings, XBRL facts, derived metrics, leadership) and optional FRED macro series through a versioned REST API, a Vite/React UI in [`frontend/`](frontend/), and a static public mirror on GitHub Pages. The missions are in [`docs/constitution.md`](docs/constitution.md) §1. Python lives under [`src/`](src/), tests under [`tests/`](tests/). The database is SQLite by default and PostgreSQL when `DATABASE_URL` is set (Docker/CI Postgres uses user/password/db `fredgar`; the CI test database is `test_fredgar`). A change is done when `ruff check src tests`, `pytest -q` and the migration check pass, a frontend change also passes `npm run lint && npm run build`, the generated reference is current, and the nearest README or `docs/` page reflects it.
+**Fredgar AI** (FRED + EDGAR, with AI) aims to become the ultimate open home for all things financial, and today serves SEC EDGAR company data (filings, XBRL facts, derived metrics, leadership) and optional FRED macro series through a versioned REST API, a Vite/React UI in [`frontend/`](frontend/), and a static public mirror on GitHub Pages. The missions are in [`docs/constitution.md`](docs/constitution.md) §1. Python lives under [`src/`](src/), tests under [`tests/`](tests/). The database is SQLite by default and PostgreSQL when `DATABASE_URL` is set (Docker/CI Postgres uses user/password/db `fredgar`; the CI test database is `test_fredgar`). A change is done when `ruff check src tests edgar-pipeline`, `pytest -q` and the migration check pass, a change under [`edgar-pipeline/`](edgar-pipeline/) also passes `(cd edgar-pipeline && pytest -q)`, a frontend change also passes `npm run lint && npm run build`, the generated reference is current, and the nearest README or `docs/` page reflects it.
 
 ## Stack & commands
 
@@ -26,7 +26,8 @@ cp src/.env.example src/.env        # set USER_AGENT_EMAIL (SEC requires it)
 
 # test and lint (from the repo root)
 pytest -q
-ruff check src tests
+ruff check src tests edgar-pipeline
+(cd edgar-pipeline && pytest -q)    # the EDGAR pipeline subproject (make pipeline)
 (cd src && python manage.py makemigrations --check --dry-run)
 (cd frontend && npm run lint && npm run build)
 ```
@@ -58,7 +59,7 @@ docker compose --profile ci run --rm test           # the CI suite against Postg
 
 Every route and command is listed in the generated [`docs/reference/`](docs/reference/) ([api-routes.md](docs/reference/api-routes.md), [management-commands.md](docs/reference/management-commands.md)); [`docs/api-and-cli.md`](docs/api-and-cli.md) explains how they fit together.
 
-**Test settings:** [`pyproject.toml`](pyproject.toml) `[tool.pytest.ini_options]` is the only pytest config — `DJANGO_SETTINGS_MODULE = config.settings_test`, `pythonpath = ["src"]`, the `slow`/`integration`/`requires_network` markers — so local, CI and Docker runs match. [`settings_test`](src/config/settings_test.py) imports `settings.py`, turns on `DEBUG` and the fast MD5 hasher, restricts `ALLOWED_HOSTS` and neutralizes DRF throttles. The coverage gate runs in CI/Docker (`docker/ci.sh`) and `make test`, not in a bare `pytest`.
+**Test settings:** [`pyproject.toml`](pyproject.toml) `[tool.pytest.ini_options]` is the only pytest config for the Django suite (the `edgar-pipeline/` subproject has its own, with no Django) — `DJANGO_SETTINGS_MODULE = config.settings_test`, `pythonpath = ["src"]`, the `slow`/`integration`/`requires_network` markers — so local, CI and Docker runs match. [`settings_test`](src/config/settings_test.py) imports `settings.py`, turns on `DEBUG` and the fast MD5 hasher, restricts `ALLOWED_HOSTS` and neutralizes DRF throttles. The coverage gate runs in CI/Docker (`docker/ci.sh`) and `make test`, not in a bare `pytest`.
 
 ## Layout
 
@@ -67,6 +68,7 @@ Every route and command is listed in the generated [`docs/reference/`](docs/refe
 | `src/` | The Django project: apps `warehouse`, `sec_edgar`, `public_data`, `enrichment`, `api`, and `config` (below) |
 | `tests/` | pytest + pytest-django suite, one folder per app |
 | `frontend/` | React + TypeScript (Vite) UI — see [`frontend/README.md`](frontend/README.md) |
+| `edgar-pipeline/` | The EDGAR batch pipeline, its own Python package (`edgar_pipeline`, src layout, Python 3.11+) and pytest rootdir; nothing in `src/` imports it yet. Its SEC fair-access config is shipped (`EDGAR_USER_AGENT`, EDGP-001); Dagster, dbt on DuckDB and MLflow are planned (PRD §4.7). Imported with its full history from bamr87/edgar-pipeline — see [`edgar-pipeline/README.md`](edgar-pipeline/README.md) and [ADR 0002](docs/adr/0002-absorb-edgar-pipeline.md) |
 | `data/` | Committed reference JSON, samples, enrichment lists; `data/local/` is gitignored — see [`data/README.md`](data/README.md) |
 | `docs/` | Topic docs, ADRs (`docs/adr/`), the generated `docs/reference/`; index at [`docs/README.md`](docs/README.md) |
 | `docker/` | Container entrypoint and CI scripts — see [`docker/README.md`](docker/README.md) |
