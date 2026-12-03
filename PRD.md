@@ -38,6 +38,7 @@ This PRD describes **Fredgar AI** (FRED + EDGAR, with AI; repository: **fredgar-
 | 2.1 | 2026-09-20 | Distributed extract storage spec (incremental EDGAR/FRED cache, Kaggle + local clean snapshots). |
 | 2.2 | 2026-09-20 | Bonus: Kaggle inbound identify/extract/enrich for companies, industries, markets, economies. |
 | 2.3 | 2026-11-16 | Three missions added as §1.1, aiming to be the ultimate open home for all things financial (constitution amendment 0002); later §1 headings renumbered. |
+| 2.4 | 2026-12-03 | §4.7 EDGAR pipeline: bamr87/edgar-pipeline absorbed with its history; its FR1–FR6 become FR-PIP-001 to FR-PIP-006, its features keep their EDGP ids (ADR 0002). |
 
 ### 1.5 Stakeholders
 
@@ -182,6 +183,19 @@ Format: *As a [user], I want [capability] so that [benefit].*
 - **FR-MAC-001 — FRED transforms and vintages (proposed, 2026-11-02).** Series observations can be returned with FRED's standard unit transforms and frequency aggregation, and optionally as of a vintage date. Feature: FREDGAR-012; issue [#112](https://github.com/bamr87/fredgar-ai/issues/112).
 - **FR-ANL-002 — Company metric vs macro overlay (proposed, 2026-11-02).** A company metric or fact can be charted against a FRED series on an aligned time axis with a correlation summary and CSV export. Advances roadmap item 4. Feature: FREDGAR-013; issue [#113](https://github.com/bamr87/fredgar-ai/issues/113).
 
+### 4.7 EDGAR pipeline (absorbed from bamr87/edgar-pipeline)
+
+The batch pipeline in [`edgar-pipeline/`](edgar-pipeline/) ingests public EDGAR filings and models them as a modern data stack in miniature that anyone can inspect and rerun: Dagster orchestration, dbt models on DuckDB and MLflow experiment tracking, with marts for this app (financial facts) and for bamr87/law-ai (filing text). It respects SEC fair access (§5.1, §5.2), carries provenance with every row, and never blends estimates into reported facts. It was the standalone repository bamr87/edgar-pipeline until 2026-12-03 ([ADR 0002](docs/adr/0002-absorb-edgar-pipeline.md)); its requirements FR1 to FR6 carry over below, and its features keep their ids (EDGP-NNN). The phases are the build order: build the earliest unserved requirement first.
+
+- **FR-PIP-001 — Fair-access configuration (phase 1; was FR1, shipped).** A Python package with an EDGAR User-Agent config and tests: the User-Agent comes from `EDGAR_USER_AGENT` and must name a contact (an email address or a URL), and a CIK is validated before it becomes a submissions URL. Feature: EDGP-001.
+- **FR-PIP-002 — Rate-limited submissions fetch (phase 1; was FR2).** Fetch company submissions JSON with rate limiting under SEC's cap of 10 requests per second. Whether it reuses this app's `sec_edgar` client is decided first (ADR 0002). Feature: EDGP-002; issue [bamr87/edgar-pipeline#12](https://github.com/bamr87/edgar-pipeline/issues/12).
+- **FR-PIP-003 — Dagster assets (phase 2; was FR3).** Dagster assets for raw submissions and company facts. Feature: EDGP-003.
+- **FR-PIP-004 — dbt on DuckDB (phase 2; was FR4).** A dbt project on DuckDB with staging and mart models. Feature: EDGP-004.
+- **FR-PIP-005 — MLflow baseline (phase 3; was FR5).** An MLflow-tracked baseline model on filing features. Feature: EDGP-005.
+- **FR-PIP-006 — Exported marts (phase 3; was FR6).** Export marts consumed by fredgar-ai and law-ai. Feature: EDGP-006.
+
+Its non-functional requirements map onto §5: CI on every pull request (was NFR1) is §5.4, met by the `lint` and `edgar-pipeline` jobs in `ci.yml` (EDGP-007); configuration from environment variables only, with no committed secrets (was NFR2), is §5.2. Its autonomous `evolve` lane (was NFR3, never switched on) did not move: this repository declares no AI lanes.
+
 ---
 
 ## Feature catalog
@@ -204,6 +218,14 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [FREDGAR-011](features/features.yml) | Watchlist and new-filing alerts | planned | [`PRD.md`](PRD.md) | FR-ALR-001 |
 | [FREDGAR-012](features/features.yml) | FRED transforms and vintages | shipped | [`src/public_data/services/transforms.py`](src/public_data/services/transforms.py) · [`docs/api-and-cli.md`](docs/api-and-cli.md) | FR-MAC-001 |
 | [FREDGAR-013](features/features.yml) | Company metric vs macro overlay | shipped | [`src/warehouse/services/macro_overlay.py`](src/warehouse/services/macro_overlay.py) · [`docs/api-and-cli.md`](docs/api-and-cli.md) | FR-ANL-002 |
+| [EDGP-001](features/features.yml) | Python package with an EDGAR User-Agent config and tests | shipped | [`edgar-pipeline/src/edgar_pipeline/config.py`](edgar-pipeline/src/edgar_pipeline/config.py) · [`edgar-pipeline/README.md`](edgar-pipeline/README.md) | FR-PIP-001 |
+| [EDGP-002](features/features.yml) | Fetch company submissions JSON with rate limiting (10 req/s cap) | planned | [`PRD.md`](PRD.md) | FR-PIP-002 |
+| [EDGP-003](features/features.yml) | Dagster assets for raw submissions and company facts | planned | [`PRD.md`](PRD.md) | FR-PIP-003 |
+| [EDGP-004](features/features.yml) | dbt project on DuckDB with staging and mart models | planned | [`PRD.md`](PRD.md) | FR-PIP-004 |
+| [EDGP-005](features/features.yml) | MLflow-tracked baseline model on filing features | planned | [`PRD.md`](PRD.md) | FR-PIP-005 |
+| [EDGP-006](features/features.yml) | Export marts consumed by fredgar-ai and law-ai | planned | [`PRD.md`](PRD.md) | FR-PIP-006 |
+| [EDGP-007](features/features.yml) | CI gate for the EDGAR pipeline | shipped | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) · [`edgar-pipeline/README.md`](edgar-pipeline/README.md) | §5.4 |
+| [EDGP-008](features/features.yml) | Constitution missions (edgar-pipeline) | deprecated | [`docs/adr/0002-absorb-edgar-pipeline.md`](docs/adr/0002-absorb-edgar-pipeline.md) | §1.1 |
 
 **Requirement → feature trace**
 
@@ -217,6 +239,14 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR-ALR-001 | FREDGAR-011 |
 | FR-MAC-001 | FREDGAR-012 |
 | FR-ANL-002 | FREDGAR-013 |
+| FR-PIP-001 | EDGP-001 |
+| FR-PIP-002 | EDGP-002 |
+| FR-PIP-003 | EDGP-003 |
+| FR-PIP-004 | EDGP-004 |
+| FR-PIP-005 | EDGP-005 |
+| FR-PIP-006 | EDGP-006 |
+| §5.4 | EDGP-007 |
+| §1.1 | EDGP-008 |
 <!-- features:end -->
 
 ## 5. Non-functional requirements
@@ -256,6 +286,7 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | Quality | Ruff, pytest, pytest-django, coverage gates in CI |
 | Containers | Dockerfile(s), Docker Compose, optional nginx for static UI |
 | Optional AI | Anthropic SDK for the leadership narrative analyzer (`ENABLE_AI_ANALYSIS`, off by default) |
+| Batch pipeline | `edgar-pipeline/` package: SEC fair-access config today; Dagster, dbt on DuckDB and MLflow planned (§4.7) |
 
 ---
 

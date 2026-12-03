@@ -15,3 +15,18 @@ orchestration = ["dagster", "dbt-duckdb", "duckdb", "mlflow"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+# This file makes edgar-pipeline/ its own pytest rootdir, so a run started here
+# never picks up the Django settings in fredgar-ai's root pyproject.toml, and
+# `-p no:django` keeps pytest-django (in fredgar-ai's dev venv) from loading an
+# exported DJANGO_SETTINGS_MODULE: this package does not use Django.
+# pythonpath lets fredgar-ai's dev venv run the tests without installing the package.
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = ["--strict-markers", "-ra", "-p", "no:django"]
+
+# fredgar-ai's Ruff rules, with this package's own source roots for import sorting.
+[tool.ruff]
+extend = "../pyproject.toml"
+src = ["src", "tests"]

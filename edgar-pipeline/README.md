@@ -1,37 +1,20 @@
-# edgar-pipeline
+# EDGAR pipeline
 
-> EDGAR Pipeline's direction is to become the ultimate open home for all things SEC EDGAR data pipelines: data, tools, resources and transparency, with reproducible ingest, dbt models, Dagster orchestration and an auditable trail into downstream open products for everyone ([constitution](docs/constitution.md) §1).
+> The batch pipeline inside fredgar-ai: SEC fair-access settings today, then a Dagster, dbt-on-DuckDB and MLflow stack that ingests and models EDGAR filings for fredgar-ai and bamr87/law-ai.
 
-A modern data stack in miniature: ingest EDGAR filings, model them with dbt on DuckDB, orchestrate with Dagster, and track ML experiments in MLflow.
+This directory was the standalone repository [bamr87/edgar-pipeline](https://github.com/bamr87/edgar-pipeline) until 2026-12-03, when it moved here with its full history ([ADR 0002](../docs/adr/0002-absorb-edgar-pipeline.md)): `git log -- edgar-pipeline/` shows every commit, and issue references in those messages read `bamr87/edgar-pipeline#N`. It is its own Python package (`edgar-pipeline`, src layout) beside the Django app in [`../src/`](../src/); nothing there imports it yet.
 
-**Status:** foundation (phase 1). Part of the [bamr87 fleet](https://github.com/bamr87/bamr87).
-
-**What works today:** the SEC fair-access config helpers (EDGP-001) and the CI gate (EDGP-007). EDGP-002 to EDGP-006 are planned; [features/features.yml](features/features.yml) has the current list.
-
-## Goals
-
-- Incremental EDGAR ingestion respecting SEC fair-access rules
-- dbt models for companies, filings and XBRL facts on DuckDB
-- MLflow-tracked models whose outputs feed fredgar-ai and law-ai
-
-## Skills learned
-
-- Data orchestration with Dagster assets
-- dbt modeling and tests
-- DuckDB analytics
-- ML experiment tracking with MLflow
-
-## Fleet tie-in
-
-Upstream data source for bamr87/fredgar-ai (financial facts) and bamr87/law-ai (filing text).
+**What works today:** the SEC fair-access config helpers (EDGP-001). EDGP-002 to EDGP-006 are planned. The requirements are FR-PIP-001 to FR-PIP-006 in [PRD.md §4.7](../PRD.md#47-edgar-pipeline-absorbed-from-bamr87edgar-pipeline), and the features keep their EDGP ids in [features/features.yml](../features/features.yml).
 
 ## Quick start
 
-Requires Python 3.11 or later. Install the package with its test extra and run the tests:
+Requires Python 3.11 or later. From this directory:
 
 ```bash
-pip install -e .[dev] && pytest
+pip install -e '.[dev]' && pytest
 ```
+
+`pytest` here uses this directory's own configuration in [`pyproject.toml`](pyproject.toml), not the Django settings at the repo root, so it also runs from fredgar-ai's dev virtualenv without installing the package (`make pipeline` from the root). Ruff extends the root's rules: `ruff check edgar-pipeline` from the root, as CI's `lint` job runs it; the `edgar-pipeline` job in [`ci.yml`](../.github/workflows/ci.yml) runs the tests.
 
 The `orchestration` extra adds Dagster, dbt-duckdb, DuckDB and MLflow for the planned phase 2 and 3 work. No code uses them yet, so install it only to start that work:
 
@@ -39,7 +22,7 @@ The `orchestration` extra adds Dagster, dbt-duckdb, DuckDB and MLflow for the pl
 pip install -e '.[dev,orchestration]'
 ```
 
-In zsh, quote the extras as in the second command (`'.[dev]'`), or the shell reads the brackets as a glob and stops with "no matches found".
+In zsh, keep the quotes around the extras, or the shell reads the brackets as a glob and stops with "no matches found".
 
 ## Configuration
 
@@ -51,10 +34,13 @@ Settings come from environment variables, and [.env.example](.env.example) lists
 export EDGAR_USER_AGENT='Acme Research jane@example.com'
 ```
 
-## How it grows
+The Django app reads its contact from `USER_AGENT_EMAIL` instead ([`../src/.env.example`](../src/.env.example)). The two settings stay separate until the pipeline makes its first SEC request (EDGP-002); ADR 0002 records why.
 
-The roadmap lives in [PRD.md](PRD.md) and [features/features.yml](features/features.yml) (ids `EDGP-NNN`, most `status: planned`). Work arrives as pull requests from the hub's evolution and fan-out loops, the `@claude` handler, or the local `evolve` lane (off until `EVOLVE_ENABLED=true`). A human merges every PR. Rules: [docs/constitution.md](docs/constitution.md) · agent guide: [AGENTS.md](AGENTS.md) · every document: [docs/README.md](docs/README.md).
+## Layout
 
-## License
-
-[MIT](LICENSE)
+| Path | What lives there |
+| --- | --- |
+| `src/edgar_pipeline/config.py` | SEC fair-access settings: the User-Agent, the 10 requests per second cap, CIK validation, the submissions URL |
+| `tests/` | The pytest suite |
+| `pyproject.toml` | The package, its extras (`dev`, `orchestration`), and its pytest and Ruff settings |
+| `.env.example` | Every environment variable the package reads |

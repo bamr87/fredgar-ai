@@ -167,3 +167,98 @@ features:
       - frontend/src/pages/company/MacroOverlayTab.test.tsx
     scenarios: []
     evidence: []
+
+  # --- EDGAR pipeline (edgar-pipeline/) ----------------------------------------
+  # Carried from bamr87/edgar-pipeline's catalog on its absorption (docs/adr/0002-absorb-edgar-pipeline.md).
+  # The ids keep their EDGP prefix because ids are stable; their requirements are PRD §4.7.
+  - id: EDGP-001
+    title: "Python package with an EDGAR User-Agent config and tests"
+    description: "Python package with an EDGAR User-Agent config and tests. user_agent() reads EDGAR_USER_AGENT and fails fast with ConfigError when it is unset, blank or has no contact (an email address or a URL); .env.example lists the variable. submissions_url() accepts only an int CIK from 1 to 9999999999 (TypeError or ValueError otherwise)."
+    implemented: true
+    status: shipped
+    prd: ["FR-PIP-001"]
+    surface: infra
+    link: "edgar-pipeline/src/edgar_pipeline/config.py"
+    docs: "edgar-pipeline/README.md"
+    tests: [edgar-pipeline/tests/test_config.py]
+    tags: [edgar-pipeline, phase-1]
+    date: 2026-10-28
+    provenance: { introduced_in: "bamr87/edgar-pipeline features/features.yml EDGP-001 (PRD FR1)" }
+  - id: EDGP-002
+    title: "Fetch company submissions JSON with rate limiting (10 req/s cap)"
+    description: "Fetch company submissions JSON with rate limiting (10 req/s cap)."
+    implemented: false
+    status: planned
+    prd: ["FR-PIP-002"]
+    surface: infra
+    docs: "PRD.md"
+    tags: [edgar-pipeline, phase-1]
+    date: 2026-10-28
+    provenance: { introduced_in: "bamr87/edgar-pipeline features/features.yml EDGP-002 (PRD FR2)", issue: "https://github.com/bamr87/edgar-pipeline/issues/12" }
+  - id: EDGP-003
+    title: "Dagster assets for raw submissions and company facts"
+    description: "Dagster assets for raw submissions and company facts."
+    implemented: false
+    status: planned
+    prd: ["FR-PIP-003"]
+    surface: infra
+    docs: "PRD.md"
+    tags: [edgar-pipeline, phase-2]
+    date: 2026-10-28
+    provenance: { introduced_in: "bamr87/edgar-pipeline features/features.yml EDGP-003 (PRD FR3)" }
+  - id: EDGP-004
+    title: "dbt project on DuckDB with staging and mart models"
+    description: "dbt project on DuckDB with staging and mart models."
+    implemented: false
+    status: planned
+    prd: ["FR-PIP-004"]
+    surface: infra
+    docs: "PRD.md"
+    tags: [edgar-pipeline, phase-2]
+    date: 2026-10-28
+    provenance: { introduced_in: "bamr87/edgar-pipeline features/features.yml EDGP-004 (PRD FR4)" }
+  - id: EDGP-005
+    title: "MLflow-tracked baseline model on filing features"
+    description: "MLflow-tracked baseline model on filing features."
+    implemented: false
+    status: planned
+    prd: ["FR-PIP-005"]
+    surface: infra
+    docs: "PRD.md"
+    tags: [edgar-pipeline, phase-3]
+    date: 2026-10-28
+    provenance: { introduced_in: "bamr87/edgar-pipeline features/features.yml EDGP-005 (PRD FR5)" }
+  - id: EDGP-006
+    title: "Export marts consumed by fredgar-ai and law-ai"
+    description: "Export marts consumed by fredgar-ai and law-ai."
+    implemented: false
+    status: planned
+    prd: ["FR-PIP-006"]
+    surface: infra
+    docs: "PRD.md"
+    tags: [edgar-pipeline, phase-3]
+    date: 2026-10-28
+    provenance: { introduced_in: "bamr87/edgar-pipeline features/features.yml EDGP-006 (PRD FR6)" }
+  - id: EDGP-007
+    title: "CI gate for the EDGAR pipeline"
+    description: "Every push and pull request lints the pipeline with Ruff (the lint job, under fredgar-ai's rules) and runs its pytest suite (the edgar-pipeline job). Before the absorption, bamr87/edgar-pipeline's own ci.yml called the fleet's shared standard-ci gate."
+    implemented: true
+    status: shipped
+    prd: ["§5.4"]
+    surface: infra
+    link: ".github/workflows/ci.yml"
+    docs: "edgar-pipeline/README.md"
+    tags: [edgar-pipeline, ci]
+    date: 2026-10-28
+    provenance: { introduced_in: "bamr87/edgar-pipeline features/features.yml EDGP-007 (PRD NFR1)" }
+  - id: EDGP-008
+    title: "Constitution missions (edgar-pipeline)"
+    description: "bamr87/edgar-pipeline's own constitution §1: one direction statement and three missions, matched by its README and AGENTS.md taglines. Retired on its absorption: that constitution no longer governs anything, and fredgar-ai's constitution §1 (PRD §1.1) governs the pipeline. Changing fredgar-ai's missions to name the pipeline's would need an amendment of its own. The original text stays in the imported history and in the archived repository."
+    implemented: false
+    status: deprecated
+    prd: ["§1.1"]
+    surface: docs
+    docs: "docs/adr/0002-absorb-edgar-pipeline.md"
+    tags: [edgar-pipeline, governance]
+    date: 2026-11-16
+    provenance: { introduced_in: "bamr87/edgar-pipeline features/features.yml EDGP-008 (PRD MR1, amendment 0002)" }

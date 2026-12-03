@@ -35,7 +35,8 @@ cp src/.env.example src/.env        # set USER_AGENT_EMAIL (SEC requires it)
 
 # test and lint (from the repo root)
 pytest -q
-ruff check src tests
+ruff check src tests edgar-pipeline
+(cd edgar-pipeline && pytest -q)    # the EDGAR pipeline subproject
 (cd src && python manage.py makemigrations --check --dry-run)
 (cd frontend && npm run lint && npm run build)
 ```
@@ -108,6 +109,7 @@ Optional env (shell or a `.env` next to `docker-compose.yml`): `DJANGO_SECRET_KE
 - [`src/enrichment/`](src/enrichment/) — the claim-based enrichment framework
 - [`src/api/v1/`](src/api/v1/) — versioned REST API
 - [`frontend/`](frontend/) — the Vite/React UI
+- [`edgar-pipeline/`](edgar-pipeline/) — the EDGAR batch pipeline, its own Python package: SEC fair-access config today; Dagster, dbt on DuckDB and MLflow planned (PRD §4.7). It was bamr87/edgar-pipeline until its history moved here ([ADR 0002](docs/adr/0002-absorb-edgar-pipeline.md))
 - [`tests/`](tests/) — pytest + pytest-django
 - [`docs/`](docs/) — topic docs, ADRs and the generated reference
 

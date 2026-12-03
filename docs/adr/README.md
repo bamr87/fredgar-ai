@@ -17,3 +17,4 @@ This directory records decisions for fredgar-ai that are hard to reverse: the st
 | ID | Title | Status |
 | --- | --- | --- |
 | 0001 | [Record architecture decisions](0001-record-architecture-decisions.md) | accepted |
+| 0002 | [Absorb bamr87/edgar-pipeline as the edgar-pipeline/ subproject](0002-absorb-edgar-pipeline.md) | accepted |
