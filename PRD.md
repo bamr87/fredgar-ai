@@ -24,7 +24,7 @@ This PRD describes **Fredgar AI** (FRED + EDGAR, with AI; repository: **fredgar-
 
 | Area | Status |
 |------|--------|
-| **In scope (vision)** | EDGAR discovery and sync; structured financial and filing data; API and UI for search and exploration; optional macro series (FRED); future AI summaries, charts, accounts, and alerts. |
+| **In scope (vision)** | EDGAR discovery and sync; structured financial and filing data; API and UI for search and exploration; optional macro series (FRED); future AI summaries, charts, accounts, and alerts. A Django-free valuation toolkit for decision analysis (`jevv/`): time value of money, value vectors and velocity, advisory only. |
 | **In scope (shipped today)** | Django + DRF backend; `sec_edgar` (SEC client, HTM ingest, submissions/facts sync); `warehouse` models and CRM staging/match flows; `public_data` + FRED; Vite/React frontend; Docker Compose; CI (Ruff, migrations, pytest, frontend build). |
 | **Out of scope (near term)** | Real-time trading, brokerage integration, custom model training, non-SEC primary sources (except optional FRED and future third-party enrichments). |
 
@@ -39,6 +39,7 @@ This PRD describes **Fredgar AI** (FRED + EDGAR, with AI; repository: **fredgar-
 | 2.2 | 2026-09-20 | Bonus: Kaggle inbound identify/extract/enrich for companies, industries, markets, economies. |
 | 2.3 | 2026-11-16 | Three missions added as §1.1, aiming to be the ultimate open home for all things financial (constitution amendment 0002); later §1 headings renumbered. |
 | 2.4 | 2026-12-03 | §4.7 EDGAR pipeline: bamr87/edgar-pipeline absorbed with its history; its FR1–FR6 become FR-PIP-001 to FR-PIP-006, its features keep their EDGP ids (ADR 0002). |
+| 2.5 | 2026-12-03 | §1.3 scope sentence and §4.8: the Django-free valuation toolkit `jevv/` (constitution amendment 0004); FR-VAL-001 to FR-VAL-005 and NFR-VAL-001 to NFR-VAL-003 proposed. |
 
 ### 1.5 Stakeholders
 
@@ -196,6 +197,19 @@ The batch pipeline in [`edgar-pipeline/`](edgar-pipeline/) ingests public EDGAR 
 
 Its non-functional requirements map onto §5: CI on every pull request (was NFR1) is §5.4, met by the `lint` and `edgar-pipeline` jobs in `ci.yml` (EDGP-007); configuration from environment variables only, with no committed secrets (was NFR2), is §5.2. Its autonomous `evolve` lane (was NFR3, never switched on) did not move: this repository declares no AI lanes.
 
+### 4.8 jevv valuation toolkit (proposed)
+
+`jevv/` is a Django-free subproject, built the way `edgar-pipeline/` is: its own `pyproject.toml`, source layout, pytest rootdir and CI job. It is a pure, standard-library library and command line for decision analysis. It values work with time value of money (NPV, XNPV, IRR, XIRR, discounted payback, profitability index, equivalent annual annuity), prioritises it with cost of delay (CD3, WSJF), expected value and value of information, scores it as a value vector with a Pareto filter and a weighted score, and measures flow velocity. The fleet's decision harness (JEV, in bamr87/bamr87) embeds a pinned snapshot of it; this repository holds the library and nothing that knows about the hub. It is advisory only (constitution §2).
+
+- **FR-VAL-001 — Exact valuation (proposed, 2026-12-03).** The valuation functions use `Decimal` with a fixed context, reject float input, and agree with `finance_formulas.net_present_value` and with numpy-financial and pyxirr within a stated tolerance. Feature: FREDGAR-027.
+- **FR-VAL-002 — Prioritisation models (proposed, 2026-12-03).** Cost of delay, CD3, WSJF, expected value and value of information are pure, versioned plugins with golden tests; the published CD3 example reproduces its totals. Feature: FREDGAR-028.
+- **FR-VAL-003 — Unknown is not zero (proposed, 2026-12-03).** An unknown or missing input is returned and reported as unknown, never treated as zero, and an item with unknown inputs is listed with its reason. Feature: FREDGAR-029.
+- **FR-VAL-004 — Deterministic output (proposed, 2026-12-03).** The same inputs, policy and model versions give byte-identical output; no timestamp, randomness or unordered iteration enters the result. Feature: FREDGAR-030.
+- **FR-VAL-005 — Audit ledger and reconciliation (proposed, 2026-12-03).** An append-only, hash-chained ledger records every recommendation and, later, the realised outcome; a period closes and is never restated. Feature: FREDGAR-031.
+- **NFR-VAL-001 — Pure and Django-free (proposed, 2026-12-03).** `jevv/` imports no Django, no `src/` module and no network client; a lint in its CI job fails the pull request otherwise.
+- **NFR-VAL-002 — Advisory only (proposed, 2026-12-03).** Not investment advice; no path to orders, wallets, keys or paid APIs; never feeds `src/quant`.
+- **NFR-VAL-003 — Zero spend (proposed, 2026-12-03).** No model call and no paid API anywhere in the `jevv` path.
+
 ---
 
 ## Feature catalog
@@ -218,6 +232,11 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | [FREDGAR-011](features/features.yml) | Watchlist and new-filing alerts | planned | [`PRD.md`](PRD.md) | FR-ALR-001 |
 | [FREDGAR-012](features/features.yml) | FRED transforms and vintages | shipped | [`src/public_data/services/transforms.py`](src/public_data/services/transforms.py) · [`docs/api-and-cli.md`](docs/api-and-cli.md) | FR-MAC-001 |
 | [FREDGAR-013](features/features.yml) | Company metric vs macro overlay | shipped | [`src/warehouse/services/macro_overlay.py`](src/warehouse/services/macro_overlay.py) · [`docs/api-and-cli.md`](docs/api-and-cli.md) | FR-ANL-002 |
+| [FREDGAR-027](features/features.yml) | jevv valuation core | planned | [`PRD.md`](PRD.md) | FR-VAL-001 |
+| [FREDGAR-028](features/features.yml) | jevv prioritisation models | planned | [`PRD.md`](PRD.md) | FR-VAL-002 |
+| [FREDGAR-029](features/features.yml) | jevv value vectors | planned | [`PRD.md`](PRD.md) | FR-VAL-003 |
+| [FREDGAR-030](features/features.yml) | jevv velocity math | planned | [`PRD.md`](PRD.md) | FR-VAL-004 |
+| [FREDGAR-031](features/features.yml) | jevv audit ledger and reconciliation | planned | [`PRD.md`](PRD.md) | FR-VAL-005 |
 | [EDGP-001](features/features.yml) | Python package with an EDGAR User-Agent config and tests | shipped | [`edgar-pipeline/src/edgar_pipeline/config.py`](edgar-pipeline/src/edgar_pipeline/config.py) · [`edgar-pipeline/README.md`](edgar-pipeline/README.md) | FR-PIP-001 |
 | [EDGP-002](features/features.yml) | Fetch company submissions JSON with rate limiting (10 req/s cap) | planned | [`PRD.md`](PRD.md) | FR-PIP-002 |
 | [EDGP-003](features/features.yml) | Dagster assets for raw submissions and company facts | planned | [`PRD.md`](PRD.md) | FR-PIP-003 |
@@ -239,6 +258,11 @@ Every user-facing capability has a stable id in the feature catalog [`features/f
 | FR-ALR-001 | FREDGAR-011 |
 | FR-MAC-001 | FREDGAR-012 |
 | FR-ANL-002 | FREDGAR-013 |
+| FR-VAL-001 | FREDGAR-027 |
+| FR-VAL-002 | FREDGAR-028 |
+| FR-VAL-003 | FREDGAR-029 |
+| FR-VAL-004 | FREDGAR-030 |
+| FR-VAL-005 | FREDGAR-031 |
 | FR-PIP-001 | EDGP-001 |
 | FR-PIP-002 | EDGP-002 |
 | FR-PIP-003 | EDGP-003 |
