@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:18
+    image: postgres:19
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-fredgar}
       # Override in production via a .env next to this file or the shell environment.
