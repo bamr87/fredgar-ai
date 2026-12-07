@@ -39,8 +39,7 @@ It adds no code, no `jevv/` directory, no CI job and no dependency; those are Cl
 - Agents and reviewers judge new `jevv/` work against these invariants and against the missions in §1: the library is a tool for builders (mission 1), reproducible and auditable (mission 2). Fleet-specific code proposed for this repository is out of scope and belongs in the hub.
 - The first implementation issue adds the `jevv/` subproject, its `jevv` CI job with the import lint, an ADR with the build-versus-adopt record, and the `AGENTS.md` layout row.
 - `FREDGAR-009` (`finance_formulas.py`) is untouched. A parity test keeps it and `jevv`'s NPV honest; a later amendment or ADR could have one delegate to the other.
-- Numbering: this record is `0004` because `0003` is reserved by the quant stack plan (GB-16), which is not filed. If GB-16 is still unfiled when this PR opens and the maintainer prefers no gap, rename this record `0003` and give GB-16 `0004`; the maintainer decides. Feature ids `FREDGAR-027` onward leave `FREDGAR-014` to `FREDGAR-026` for GB-16 and GB-26 and are provisional until merge order is known. ADR numbers are assigned when the ADR is filed (`0002` is taken by the edgar-pipeline absorption).
-- Amendment `0002`'s record should read `ratified` before this PR is opened (its PR, #153, merged on 2026-11-18); a separate small PR does that.
+- Numbering: this record is `0004` because `0003` is reserved by the quant stack plan (GB-16), which is not filed. If GB-16 is still unfiled when this PR is ready to merge and the maintainer prefers no gap, rename this record `0003` and give GB-16 `0004`; the maintainer decides. Feature ids `FREDGAR-027` onward leave `FREDGAR-014` to `FREDGAR-026` for GB-16 and GB-26 and are provisional until merge order is known. ADR numbers are assigned when the ADR is filed (`0002` is taken by the edgar-pipeline absorption).
 
 ## Needs the maintainer's ratification beyond the merge
 
