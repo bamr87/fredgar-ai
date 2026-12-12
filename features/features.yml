@@ -168,6 +168,64 @@ features:
     scenarios: []
     evidence: []
 
+  # --- jevv valuation toolkit (jevv/), proposed by amendment 0004 -------------------
+  # Provisional ids: FREDGAR-014 to FREDGAR-026 stay free for the quant stack (GB-16, GB-26) until merge order is known.
+  - id: FREDGAR-027
+    title: "jevv valuation core"
+    description: "Decimal valuation functions: NPV, XNPV, IRR, XIRR, discounted payback, profitability index and equivalent annual annuity, with exact arithmetic and a fixed context (PRD 4.8)."
+    implemented: false
+    status: planned
+    prd: ["FR-VAL-001"]
+    surface: cli
+    docs: "PRD.md"
+    tags: [jevv, valuation, core]
+    date: 2026-12-03
+    provenance: { introduced_in: "docs/amendments/0004-jevv-valuation-toolkit.md" }
+  - id: FREDGAR-028
+    title: "jevv prioritisation models"
+    description: "Cost of delay, CD3, WSJF, expected value and value of information as pure, versioned plugins with golden tests (PRD 4.8)."
+    implemented: false
+    status: planned
+    prd: ["FR-VAL-002"]
+    surface: cli
+    docs: "PRD.md"
+    tags: [jevv, valuation, models]
+    date: 2026-12-03
+    provenance: { introduced_in: "docs/amendments/0004-jevv-valuation-toolkit.md" }
+  - id: FREDGAR-029
+    title: "jevv value vectors"
+    description: "A value vector per item with a Pareto filter, a weighted score and a sensitivity check; unknown inputs stay unknown (PRD 4.8)."
+    implemented: false
+    status: planned
+    prd: ["FR-VAL-003"]
+    surface: cli
+    docs: "PRD.md"
+    tags: [jevv, valuation, vector]
+    date: 2026-12-03
+    provenance: { introduced_in: "docs/amendments/0004-jevv-valuation-toolkit.md" }
+  - id: FREDGAR-030
+    title: "jevv velocity math"
+    description: "Throughput, cycle time, work in progress, value velocity, capacity burn and queue delay cost over generic completed-item records, deterministic output (PRD 4.8)."
+    implemented: false
+    status: planned
+    prd: ["FR-VAL-004"]
+    surface: cli
+    docs: "PRD.md"
+    tags: [jevv, valuation, velocity]
+    date: 2026-12-03
+    provenance: { introduced_in: "docs/amendments/0004-jevv-valuation-toolkit.md" }
+  - id: FREDGAR-031
+    title: "jevv audit ledger and reconciliation"
+    description: "An append-only hash-chained recommendation ledger with period close and predicted-versus-realised reconciliation (PRD 4.8)."
+    implemented: false
+    status: planned
+    prd: ["FR-VAL-005"]
+    surface: cli
+    docs: "PRD.md"
+    tags: [jevv, valuation, ledger]
+    date: 2026-12-03
+    provenance: { introduced_in: "docs/amendments/0004-jevv-valuation-toolkit.md" }
+
   # --- EDGAR pipeline (edgar-pipeline/) ----------------------------------------
   # Carried from bamr87/edgar-pipeline's catalog on its absorption (docs/adr/0002-absorb-edgar-pipeline.md).
   # The ids keep their EDGP prefix because ids are stable; their requirements are PRD §4.7.
