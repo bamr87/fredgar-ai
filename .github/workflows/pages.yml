@@ -37,7 +37,7 @@ on:
   # source switch. If Pages is ever set back to branch mode, remove this
   # paths filter.)
   push:
-    branches: [main, master]
+    branches: [main]
     paths:
       - "src/**"
       - "requirements.txt"
