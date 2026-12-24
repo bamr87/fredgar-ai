@@ -81,7 +81,8 @@ Every route and command is listed in the generated [`docs/reference/`](docs/refe
 - **Backlog of record:** GitHub Issues with the fleet labels (`.github/sdlc.yml` `backlog.mode: issues`). Pick up issues labelled `agent:ready`; never touch `agent:hold` or `human-review`.
 - **Definition of Done:** the fleet default pull request template (inherited; this repo has none). Every box is ticked before merge.
 - **Decisions:** ADRs in `docs/adr/NNNN-slug.md`, indexed in [`docs/adr/README.md`](docs/adr/README.md). Add one for anything hard to reverse.
-- **Commits:** Conventional Commits (`feat fix docs style refactor test chore perf ci build`). The PR title is the squash subject.
+- **Commits:** Conventional Commits (`feat fix docs style refactor test chore perf ci build`). Pull requests land with a merge commit, so every commit on the branch follows this.
+- **Checks:** `.pre-commit-config.yaml` is the one list of lint and format checks, the same in every fleet repo. Set it up once per clone with `pipx install pre-commit && pre-commit install`; the shared CI gate runs the same hooks on the files a pull request changes. Fix what a hook reports: never commit with `--no-verify`, and never edit the file to get past a rule.
 - **Branches:** `feature/`, `fix/`, `docs/`, `refactor/`, `test/` or `chore/` off `main`.
 - **Changelog:** `CHANGELOG.md` is written by release-please from the PR titles ([`docs/releasing.md`](docs/releasing.md)). Never edit it, or a version number, by hand.
 - **Never:** push to `main` directly, commit secrets, suppress type errors, leave empty exception handlers, or edit generated files by hand (`docs/reference/*.md`, the `docs/README.md` index span).
