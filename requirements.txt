@@ -40,7 +40,7 @@ click-plugins==1.1.1.2
     # via celery
 click-repl==0.4.1
     # via celery
-dj-database-url==3.1.2
+dj-database-url==3.2.0
     # via -r requirements.in
 django==6.1.4
     # via
