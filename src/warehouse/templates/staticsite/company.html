@@ -1,233 +1,272 @@
 {% extends "staticsite/base.html" %}
-{% block title %}{{ company.name }} ({{ company.ticker }}) — Financials{% endblock %}
+{% load staticsite %}
+{% block title %}{{ company.name }}{% if company.ticker %} ({{ company.ticker }}){% endif %} — Financials — Fredgar AI{% endblock %}
+{% block description %}{{ company.name }}: financial statements, KPIs, filings and XBRL facts from SEC EDGAR, each linked to its source filing.{% endblock %}
 {% block content %}
+<div class="row between wrap gap-3 identity">
+  <div class="row gap-3">
+    <div class="brand-mark avatar" aria-hidden="true">{{ company|initials }}</div>
+    <div>
+      <div class="page-title">
+        <h1>{{ company.name }}</h1>
+        {% if company.ticker %}<span class="badge badge-accent">{{ company.ticker }}</span>{% endif %}
+      </div>
+      <div class="row gap-3 wrap caption mt-2">
+        <span class="mono">CIK {{ company.cik }}</span>
+        {% if company.sic_description %}<span>{{ company.sic_description }}</span>{% endif %}
+        {% if company.hq %}<span>{{ company.hq }}</span>{% endif %}
+        <a href="{{ company.sec_url }}" target="_blank" rel="noreferrer" class="row gap-1">SEC EDGAR {% include "staticsite/_icon.html" with i="external" size=12 %}</a>
+      </div>
+    </div>
+  </div>
+  <div class="col gap-2 identity-end">
+    <a class="text-sm" href="../../index.html#browse">← All companies</a>
+    {% if facts_as_of %}<span class="provenance">Synced {{ facts_as_of|display_date }}</span>{% endif %}
+  </div>
+</div>
 
-<p class="small"><a href="../../index.html#browse">← All companies</a></p>
-
-<aside class="infobox">
-  <h2>{{ company.name }}</h2>
-  <dl>
-    {% if company.ticker %}<dt>Ticker</dt><dd><strong>{{ company.ticker }}</strong></dd>{% endif %}
-    <dt>CIK</dt><dd>{{ company.cik }}</dd>
-    {% if company.sic_description %}<dt>Industry</dt><dd>{{ company.sic_description }}</dd>{% endif %}
-    {% if company.sic_code %}<dt>SIC</dt><dd>{{ company.sic_code }}</dd>{% endif %}
-    {% if company.hq %}<dt>HQ</dt><dd>{{ company.hq }}</dd>{% endif %}
-    <dt>Filings</dt><dd>{{ counts.filings }}</dd>
-    <dt>XBRL facts</dt><dd>{{ counts.facts }}</dd>
-    {% if facts_as_of %}<dt>Data as of</dt><dd>{{ facts_as_of }}</dd>{% endif %}
-  </dl>
-  <p style="text-align:center;margin:.8em 0 0">
-    <a class="btn" href="{{ company.sec_url }}" target="_blank" rel="noreferrer">SEC EDGAR ↗</a>
-  </p>
-</aside>
-
-<h1>{{ company.name }}</h1>
-<p class="sub">
-  {% if company.ticker %}<strong>{{ company.ticker }}</strong> · {% endif %}CIK {{ company.cik }}
-  {% if company.sic_description %} · {{ company.sic_description }}{% endif %}
-</p>
-
-<nav class="toc">
-  <strong>Contents</strong>
-  <ol>
-    <li><a href="#snapshot">Financial snapshot</a></li>
-    <li><a href="#statements">Financial statements</a></li>
-    <li><a href="#metrics">Derived metrics</a></li>
-    {% if leadership %}<li><a href="#leadership">Leadership</a></li>{% endif %}
-    {% if stakeholder %}<li><a href="#stakeholder">Stakeholder orientation</a></li>{% endif %}
-    {% if leadership_analysis %}<li><a href="#leadership-ai">Leadership analysis (AI)</a></li>{% endif %}
-    <li><a href="#filings">Filings</a></li>
-    {% if documents %}<li><a href="#documents">Filing documents</a></li>{% endif %}
-    <li><a href="#facts">XBRL facts</a></li>
-    <li><a href="#downloads">Download data</a></li>
-  </ol>
+{# Without JavaScript these are jump links to stacked sections; site.js turns them into tabs. #}
+<nav class="tabs mt-3" id="company-tabs" aria-label="Company sections">
+  <a class="tab" href="#overview">{% include "staticsite/_icon.html" with i="layers" size=16 %}Overview</a>
+  <a class="tab" href="#financials">{% include "staticsite/_icon.html" with i="chart" size=16 %}Financials</a>
+  <a class="tab" href="#filings">{% include "staticsite/_icon.html" with i="file" size=16 %}Filings &amp; Docs</a>
+  {% if leadership or stakeholder or leadership_analysis %}<a class="tab" href="#people">{% include "staticsite/_icon.html" with i="users" size=16 %}Leadership</a>{% endif %}
+  <a class="tab" href="#facts">{% include "staticsite/_icon.html" with i="layers" size=16 %}XBRL Facts</a>
 </nav>
 
-<h2 id="snapshot">Financial snapshot</h2>
-{% if headline %}
-<div class="grid">
-  {% for h in headline %}
-  <div class="card">
-    <div class="k" title="{{ h.concept }}">{{ h.label }}</div>
-    <div class="v">{{ h.value_display }}</div>
-    <div class="p">{% if h.unit %}{{ h.unit|upper }} · {% endif %}{{ h.period_end }}</div>
+<section class="panel" id="overview" aria-label="Overview">
+  <div class="card" id="snapshot">
+    <div class="card-head"><div><h3>Financial highlights</h3><div class="caption">Latest warehouse XBRL facts — compact values, hover for full precision</div></div></div>
+    {% if headline %}
+    <div class="card-body kpis">{% include "staticsite/_kpis.html" %}</div>
+    {% if ratios %}
+    <div class="card-body ratios">
+      <div class="caption">Derived ratios from the highlights above, shown only where both inputs cover the same period</div>
+      <div class="kpis">
+        {% for r in ratios %}<div class="stat"><div class="stat-label">{{ r.label }}</div><div class="stat-value {{ r.tone }}">{{ r.display }}</div></div>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+    {% else %}<div class="state"><div class="state-title">No financial highlights</div>No headline facts available yet.</div>{% endif %}
   </div>
-  {% endfor %}
-</div>
-{% else %}<p class="muted">No headline facts available yet.</p>{% endif %}
 
-<h2 id="statements">Financial statements</h2>
-{% for s in statements %}
-<h3>{{ s.title }} <span class="muted small">— period ending {{ s.period_end|default:"—" }}</span></h3>
-<div class="toolbar">
-  <button class="btn" data-copy-for="stmt-{{ s.type }}" onclick="copyTable('stmt-{{ s.type }}')">⧉ Copy</button>
-</div>
-<table id="stmt-{{ s.type }}">
-  <thead><tr><th>Line item</th><th class="num">Value (USD)</th><th>Source filing</th></tr></thead>
-  <tbody>
-    {% for r in s.rows %}
-    <tr>
-      <td>{{ r.label }}</td>
-      <td class="num" data-copy="{{ r.value|default:"" }}">{{ r.value_display }}</td>
-      <td>{% if r.accession_url %}<a href="{{ r.accession_url }}" target="_blank" rel="noreferrer">{{ r.accession }}</a>{% else %}—{% endif %}</td>
-    </tr>
+  {% if trend %}
+  <div class="card">
+    <div class="card-head"><div><h3>Revenue trend</h3><div class="caption">Annual — resolved across the XBRL tag history</div></div></div>
+    <div class="card-body trend">
+      <div class="trend-ticks caption" aria-hidden="true">{% for t in trend.ticks %}<span>{{ t }}</span>{% endfor %}</div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Annual revenue from {{ trend.first }} in {{ trend.start }} to {{ trend.last }} in {{ trend.end }}">
+        <path class="trend-grid" d="M0 0H100M0 25H100M0 50H100M0 75H100M0 100H100"/>
+        <polygon class="trend-area" points="{{ trend.area }}"/>
+        <polyline class="trend-line" points="{{ trend.line }}"/>
+      </svg>
+      <div class="trend-dates row between caption" aria-hidden="true"><span>{{ trend.start }}</span><span>{{ trend.end }}</span></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="grid grid-2">
+    <div class="card">
+      <div class="card-head"><h3>Identity</h3></div>
+      <dl class="card-body kv">
+        <div><dt>Legal name</dt><dd>{{ company.name }}</dd></div>
+        <div><dt>Ticker</dt><dd>{{ company.ticker|default:"—" }}</dd></div>
+        <div><dt>Industry (SIC)</dt><dd>{{ company.sic_description|default:"—" }}{% if company.sic_code %} <span class="muted">({{ company.sic_code }})</span>{% endif %}</dd></div>
+        <div><dt>Headquarters</dt><dd>{{ company.hq|default:"—" }}</dd></div>
+        <div><dt>Filings</dt><dd class="num">{{ counts.filings }}</dd></div>
+        <div><dt>XBRL facts</dt><dd class="num">{{ counts.facts }}</dd></div>
+      </dl>
+    </div>
+    <div class="card" id="downloads">
+      <div class="card-head"><div><h3>Download data</h3><div class="caption">Everything on this page, as files</div></div></div>
+      <div class="card-body row wrap gap-2">
+        {% for d in downloads %}<a class="btn btn-sm" href="{{ d.href }}" download>{% include "staticsite/_icon.html" with i="download" size=14 %}{{ d.label }}</a>{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="panel" id="financials" aria-label="Financials">
+  <div class="grid grid-2" id="statements">
+    {% for s in statements %}
+    <div class="card">
+      <div class="card-head">
+        <div><h3>{{ s.title }}</h3><div class="caption">Period ending {{ s.period_end|display_date }}</div></div>
+        <button type="button" class="btn btn-sm btn-ghost" data-copy-for="stmt-{{ s.type }}" onclick="copyTable('stmt-{{ s.type }}')">Copy</button>
+      </div>
+      <div class="table-wrap">
+        <table class="tbl tbl-compact" id="stmt-{{ s.type }}">
+          <thead><tr><th>Line item</th><th class="td-num">Value</th><th class="td-num">Filing</th></tr></thead>
+          <tbody>
+            {% for r in s.rows %}
+            <tr>
+              <td>{{ r.label }}</td>
+              <td class="td-num" data-copy="{{ r.value|default_if_none:"" }}" title="{{ r.value_full }}">{{ r.value_display }}</td>
+              <td class="td-num" data-copy="{{ r.accession|default_if_none:"" }}">{% if r.accession_url %}<a class="text-xs" href="{{ r.accession_url }}" target="_blank" rel="noreferrer" title="{{ r.accession }}" aria-label="Source filing for {{ r.label }}">source</a>{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
     {% endfor %}
-  </tbody>
-</table>
-{% endfor %}
+    <div class="card" id="metrics">
+      <div class="card-head">
+        <div><h3>Derived metrics</h3><div class="caption">Computed KPIs</div></div>
+        {% if metrics %}<a class="btn btn-sm btn-ghost" href="metrics.csv" download>{% include "staticsite/_icon.html" with i="download" size=14 %}CSV</a>{% endif %}
+      </div>
+      {% if metrics %}
+      <div class="card-body kpis">
+        {% for m in metrics %}
+        <div class="stat"><div class="stat-label" title="{{ m.key }}">{{ m.key|humanize_key }}</div><div class="stat-value" title="{{ m.value_full }}">{{ m.value_display }}</div>{% if m.period_end %}<div class="stat-sub">{{ m.period_end|display_date }}</div>{% endif %}</div>
+        {% endfor %}
+      </div>
+      {% else %}<div class="state">No derived metrics computed yet.</div>{% endif %}
+    </div>
+  </div>
+</section>
 
-<h2 id="metrics">Derived metrics</h2>
-{% if metrics %}
-<div class="toolbar">
-  <button class="btn" data-copy-for="metrics" onclick="copyTable('metrics')">⧉ Copy</button>
-  <a class="btn" href="metrics.csv" download>Download CSV</a>
-</div>
-<table id="metrics">
-  <thead><tr><th>Metric</th><th class="num">Value</th><th>Unit</th><th>Period end</th></tr></thead>
-  <tbody>
-    {% for m in metrics %}
-    <tr>
-      <td>{{ m.key }}</td>
-      <td class="num" data-copy="{{ m.value }}">{{ m.value_display }}</td>
-      <td>{{ m.unit }}</td>
-      <td>{{ m.period_end }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}<p class="muted">No derived metrics computed yet.</p>{% endif %}
+<section class="panel" id="filings" aria-label="Filings and documents">
+  <div class="card">
+    <div class="card-head">
+      <div><h3>Filings</h3><div class="caption">Latest {{ filings|length }} of {{ counts.filings }}</div></div>
+      {% if filings %}<div class="row gap-2">
+        <button type="button" class="btn btn-sm btn-ghost" data-copy-for="filings-table" onclick="copyTable('filings-table')">Copy</button>
+        <a class="btn btn-sm btn-ghost" href="filings.csv" download>{% include "staticsite/_icon.html" with i="download" size=14 %}CSV</a>
+      </div>{% endif %}
+    </div>
+    {% if filings %}
+    <div class="table-wrap">
+      <table class="tbl" id="filings-table">
+        <thead><tr><th>Form</th><th>Accession</th><th>Filed</th><th>Period</th></tr></thead>
+        <tbody>
+          {% for f in filings %}
+          <tr>
+            <td><span class="badge badge-info">{{ f.form_type }}</span></td>
+            <td><a class="mono text-sm nowrap" href="{{ f.url }}" target="_blank" rel="noreferrer">{{ f.accession_number }}</a></td>
+            <td class="nowrap" data-copy="{{ f.filing_date }}">{{ f.filing_date|display_date }}</td>
+            <td class="nowrap" data-copy="{{ f.period_of_report }}">{{ f.period_of_report|display_date }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="state">No filings stored.</div>{% endif %}
+  </div>
+  {% if documents %}
+  <div class="card" id="documents">
+    <div class="card-head"><h3>Filing documents</h3></div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>Type</th><th>File</th><th>Excerpt</th></tr></thead>
+        <tbody>
+          {% for d in documents %}<tr><td><span class="badge">{{ d.type }}</span></td><td class="mono text-sm">{{ d.file_name }}</td><td class="caption">{{ d.snippet }}…</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+</section>
 
-{% if leadership %}
-<h2 id="leadership">Leadership <span class="muted small">(from SEC Forms 3/4/5)</span></h2>
-<p class="dash-hint muted small">Officers, directors, and ≥10% owners extracted from public SEC ownership
-  filings. Tenure shown is a filing-date range (a proxy, not an official appointment record).</p>
-<div class="toolbar">
-  <button class="btn" data-copy-for="leadership" onclick="copyTable('leadership')">⧉ Copy</button>
-</div>
-<table id="leadership">
-  <thead><tr><th>Name</th><th>Title</th><th>Roles</th><th>First seen</th><th>Last seen</th><th class="num">Net insider shares</th></tr></thead>
-  <tbody>
-    {% for p in leadership %}
-    <tr>
-      <td>{{ p.name }}</td><td>{{ p.title }}</td><td class="small">{{ p.roles }}</td>
-      <td>{{ p.first_seen }}</td><td>{{ p.last_seen }}</td>
-      <td class="num" data-copy="{{ p.net_insider_shares }}">{{ p.net_insider_shares|floatformat:"0" }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
+{% if leadership or stakeholder or leadership_analysis %}
+<section class="panel" id="people" aria-label="Leadership">
+  {% if stakeholder %}
+  <div class="card" id="stakeholder">
+    <div class="card-head"><div><h3>Stakeholder orientation</h3><div class="caption">People-vs-profits capital-allocation index — a transparent heuristic, not a rating</div></div></div>
+    <div class="card-body col gap-4">
+      <div>
+        <div class="stat-label">Orientation index</div>
+        <div class="stat-value">{% if stakeholder.orientation_index is None %}—{% else %}{{ stakeholder.orientation_index|floatformat:2 }}{% endif %}</div>
+        <div class="row gap-2 wrap mt-2"><span class="badge badge-accent">{{ stakeholder.label }}</span>{% if stakeholder.period_end %}<span class="caption">period ending {{ stakeholder.period_end|display_date }}</span>{% endif %}</div>
+        <p class="caption mt-2">Scale: −1 (payout / shareholder) to +1 (reinvestment / stakeholder)</p>
+      </div>
+      {% if stakeholder.signals %}
+      <div class="table-wrap">
+        <table class="tbl tbl-compact" id="stakeholder-signals">
+          <thead><tr><th>Signal</th><th class="td-num">Value</th><th class="td-num">Score</th><th class="td-num">Weight</th></tr></thead>
+          <tbody>
+            {% for s in stakeholder.signals %}
+            <tr><td>{{ s.label }}<div class="caption">{{ s.note }}</div></td><td class="td-num">{{ s.value }}</td><td class="td-num {% if s.score < 0 %}neg{% else %}pos{% endif %}">{{ s.score|floatformat:2 }}</td><td class="td-num">{{ s.weight }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+      <p class="caption note"><strong>Methodology &amp; caveats:</strong> {{ stakeholder.caveats }}</p>
+    </div>
+  </div>
+  {% endif %}
+  {% if leadership %}
+  <div class="card" id="leadership">
+    <div class="card-head">
+      <div><h3>Leadership roster</h3><div class="caption">Officers, directors &amp; ≥10% owners from SEC Forms 3/4/5. The filing range is a proxy, not an appointment record.</div></div>
+      <div class="row gap-2">
+        <button type="button" class="btn btn-sm btn-ghost" data-copy-for="leadership-table" onclick="copyTable('leadership-table')">Copy</button>
+        <a class="btn btn-sm btn-ghost" href="leadership.csv" download>{% include "staticsite/_icon.html" with i="download" size=14 %}CSV</a>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl" id="leadership-table">
+        <thead><tr><th>Name</th><th>Title</th><th>Roles</th><th>Tenure (filing range)</th><th class="td-num">Net insider Δ</th></tr></thead>
+        <tbody>
+          {% for p in leadership %}
+          <tr>
+            <td><strong>{{ p.name }}</strong></td><td>{{ p.title }}</td><td>{{ p.roles }}</td>
+            <td class="nowrap">{{ p.first_seen|display_date }} – {{ p.last_seen|display_date }}</td>
+            <td class="td-num {% if p.net_insider_shares < 0 %}neg{% else %}pos{% endif %}" data-copy="{{ p.net_insider_shares }}">{{ p.net_insider_shares|signed }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+  {% if leadership_analysis %}
+  <div class="card" id="leadership-ai">
+    <div class="card-head"><div><h3>AI leadership analysis</h3><div class="caption">Initiatives, verbatim quotes &amp; direction — grounded strictly in SEC filing text</div></div></div>
+    <div class="card-body prose">
+      {% if leadership_analysis.summary %}<p>{{ leadership_analysis.summary }}</p>{% endif %}
+      {% if leadership_analysis.direction %}<p><strong>Stated direction:</strong> {{ leadership_analysis.direction }}</p>{% endif %}
+      {% if leadership_analysis.initiatives %}
+      <h4>Initiatives</h4>
+      <ul>{% for it in leadership_analysis.initiatives %}<li><strong>{{ it.title }}</strong> — {{ it.description }} <span class="caption">[{{ it.source }}]</span></li>{% endfor %}</ul>
+      {% endif %}
+      {% if leadership_analysis.quotes %}
+      <h4>Quotes (verbatim from filings)</h4>
+      <ul>{% for q in leadership_analysis.quotes %}<li>“{{ q.text }}”{% if q.speaker %} — {{ q.speaker }}{% endif %} <span class="caption">[{{ q.source }}]</span></li>{% endfor %}</ul>
+      {% endif %}
+      <p class="caption note"><strong>AI note:</strong> Narrative extracted by an LLM strictly from this company's SEC filing excerpts (model: {{ leadership_analysis.model_name|default:"—" }}). Not an approval rating or a judgment of any individual. Verify against the cited filings.</p>
+    </div>
+  </div>
+  {% endif %}
+</section>
 {% endif %}
 
-{% if stakeholder %}
-<h2 id="stakeholder">Stakeholder orientation <span class="muted small">— people vs. profits (heuristic)</span></h2>
-<p class="dash-hint" style="border-left:3px solid var(--accent);padding-left:10px">
-  <strong>Index: {{ stakeholder.orientation_index|default:"—" }}</strong>
-  — <strong>{{ stakeholder.label }}</strong>. Scale −1 (payout / shareholder-tilted) to +1
-  (reinvestment / stakeholder-tilted){% if stakeholder.period_end %}, period ending {{ stakeholder.period_end }}{% endif %}.
-</p>
-{% if stakeholder.signals %}
-<table id="stakeholder-signals">
-  <thead><tr><th>Signal</th><th class="num">Value</th><th class="num">Score</th><th class="num">Weight</th><th>Basis</th></tr></thead>
-  <tbody>
-    {% for s in stakeholder.signals %}
-    <tr>
-      <td>{{ s.label }}</td>
-      <td class="num">{{ s.value }}</td>
-      <td class="num">{{ s.score }}</td>
-      <td class="num">{{ s.weight }}</td>
-      <td class="small muted">{{ s.note }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% endif %}
-<p class="muted small"><strong>Methodology &amp; caveats:</strong> {{ stakeholder.caveats }}</p>
-{% endif %}
-
-{% if leadership_analysis %}
-<h2 id="leadership-ai">Leadership analysis <span class="muted small">(AI · grounded in SEC filings)</span></h2>
-{% if leadership_analysis.summary %}<p>{{ leadership_analysis.summary }}</p>{% endif %}
-{% if leadership_analysis.direction %}
-<p><strong>Stated direction:</strong> {{ leadership_analysis.direction }}</p>
-{% endif %}
-{% if leadership_analysis.initiatives %}
-<h3>Initiatives</h3>
-<ul>
-  {% for it in leadership_analysis.initiatives %}
-  <li><strong>{{ it.title }}</strong> — {{ it.description }} <span class="muted small">[{{ it.source }}]</span></li>
-  {% endfor %}
-</ul>
-{% endif %}
-{% if leadership_analysis.quotes %}
-<h3>Quotes <span class="muted small">(verbatim from filings)</span></h3>
-<ul>
-  {% for q in leadership_analysis.quotes %}
-  <li>“{{ q.text }}”{% if q.speaker %} — {{ q.speaker }}{% endif %} <span class="muted small">[{{ q.source }}]</span></li>
-  {% endfor %}
-</ul>
-{% endif %}
-<p class="muted small">
-  <strong>AI note:</strong> Narrative extracted by an LLM strictly from this company's SEC
-  filing excerpts (model: {{ leadership_analysis.model_name|default:"—" }}). Not an approval
-  rating or a judgment of any individual. Verify against the cited filings.
-</p>
-{% endif %}
-
-<h2 id="filings">Filings <span class="muted small">(latest {{ filings|length }})</span></h2>
-{% if filings %}
-<div class="toolbar">
-  <button class="btn" data-copy-for="filings" onclick="copyTable('filings')">⧉ Copy</button>
-  <a class="btn" href="filings.csv" download>Download CSV</a>
-</div>
-<table id="filings">
-  <thead><tr><th>Form</th><th>Filing date</th><th>Period</th><th>Accession</th></tr></thead>
-  <tbody>
-    {% for f in filings %}
-    <tr>
-      <td>{{ f.form_type }}</td>
-      <td>{{ f.filing_date }}</td>
-      <td>{{ f.period_of_report }}</td>
-      <td><a href="{{ f.url }}" target="_blank" rel="noreferrer">{{ f.accession_number }}</a></td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}<p class="muted">No filings stored.</p>{% endif %}
-
-{% if documents %}
-<h2 id="documents">Filing documents <span class="muted small">(corpus)</span></h2>
-<table id="documents">
-  <thead><tr><th>Type</th><th>File</th><th>Excerpt</th></tr></thead>
-  <tbody>
-    {% for d in documents %}
-    <tr><td>{{ d.type }}</td><td class="small">{{ d.file_name }}</td><td class="small muted">{{ d.snippet }}…</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% endif %}
-
-<h2 id="facts">XBRL facts <span class="muted small">(showing {{ fact_preview|length }} of {{ counts.facts }})</span></h2>
-{% if fact_preview %}
-<div class="toolbar">
-  <button class="btn" data-copy-for="facts" onclick="copyTable('facts')">⧉ Copy shown</button>
-  <a class="btn" href="facts.csv" download>Download all {{ counts.facts }} facts (CSV)</a>
-</div>
-<table id="facts">
-  <thead><tr><th>Concept</th><th>Taxonomy</th><th>Period start</th><th>Period end</th><th>Unit</th><th class="num">Value</th></tr></thead>
-  <tbody>
-    {% for x in fact_preview %}
-    <tr>
-      <td>{{ x.concept }}</td><td>{{ x.taxonomy }}</td>
-      <td>{{ x.period_start }}</td><td>{{ x.period_end }}</td><td>{{ x.unit }}</td>
-      <td class="num" data-copy="{{ x.value }}">{{ x.value_display }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}<p class="muted">No XBRL facts synced.</p>{% endif %}
-
-<h2 id="downloads">Download data</h2>
-<p class="downloads">
-  {% for d in downloads %}<a class="btn" href="{{ d.href }}" download>{{ d.label }}</a>{% endfor %}
-</p>
+<section class="panel" id="facts" aria-label="XBRL facts">
+  <div class="card">
+    <div class="card-head">
+      <div><h3>XBRL facts</h3><div class="caption">Showing {{ fact_preview|length }} of {{ counts.facts }}</div></div>
+      {% if fact_preview %}<div class="row gap-2">
+        <button type="button" class="btn btn-sm btn-ghost" data-copy-for="facts-table" onclick="copyTable('facts-table')">Copy shown</button>
+        <a class="btn btn-sm btn-ghost" href="facts.csv" download>{% include "staticsite/_icon.html" with i="download" size=14 %}All facts (CSV)</a>
+      </div>{% endif %}
+    </div>
+    {% if fact_preview %}
+    <div class="table-wrap">
+      <table class="tbl tbl-compact" id="facts-table">
+        <thead><tr><th>Concept</th><th>Taxonomy</th><th>Start</th><th>End</th><th>Unit</th><th class="td-num">Value</th></tr></thead>
+        <tbody>
+          {% for x in fact_preview %}
+          <tr>
+            <td class="mono text-sm">{{ x.concept }}</td><td>{{ x.taxonomy }}</td>
+            <td class="nowrap">{{ x.period_start|default:"—" }}</td><td class="nowrap">{{ x.period_end|default:"—" }}</td><td>{{ x.unit }}</td>
+            <td class="td-num" data-copy="{{ x.value }}">{{ x.value_display }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="state">No XBRL facts synced.</div>{% endif %}
+  </div>
+</section>
 {% endblock %}

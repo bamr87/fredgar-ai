@@ -1,0 +1,1 @@
+<a class="nav-item{% if key == nav %} active{% endif %}" href="{{ href }}"{% if key == nav %} aria-current="page"{% endif %}{% if external %} target="_blank" rel="noreferrer"{% endif %}>{% include "staticsite/_icon.html" with i=icon size=18 %}{{ label }}{% if external %} ↗{% endif %}</a>

@@ -1,24 +1,18 @@
 {% extends "staticsite/base.html" %}
-{% block title %}Fredgar AI — Macro series (FRED){% endblock %}
+{% block title %}Macro series (FRED) — Fredgar AI{% endblock %}
 {% block content %}
-<h1>Macro series</h1>
-<p class="sub">{{ bundles|length }} theme bundle{{ bundles|length|pluralize }} of macroeconomic time
-  series from <a href="https://fred.stlouisfed.org/" target="_blank" rel="noreferrer">FRED</a>
-  (Federal Reserve Bank of St. Louis) — each series with its latest value, recent trend, and a
-  note on which industries it moves. Snapshot as of the build date; full history downloadable
-  per bundle as CSV/JSON.</p>
-
-<div class="grid">
+<div class="page-header">
+  <h1>Macro Series</h1>
+  <p class="page-desc">{{ bundles|length }} theme bundle{{ bundles|length|pluralize }} of FRED economic indicators grouped by industry relevance, each with its latest value and recent trend. Download the full history per bundle.</p>
+</div>
+<div class="grid grid-auto">
   {% for b in bundles %}
-  <a class="card" href="{{ b.slug }}/index.html" style="text-decoration:none">
-    <div style="font-size:16px;font-weight:700;color:var(--ink)">{{ b.name }}</div>
-    <div class="k" style="margin:.3em 0">{{ b.description }}</div>
-    <div class="p">{{ b.series|length }} series</div>
+  <a class="card card-pad card-hover tile" href="{{ b.slug }}/index.html">
+    <h3>{{ b.name }}</h3>
+    <span class="muted text-sm">{{ b.description }}</span>
+    <span class="caption">{{ b.series|length }} series</span>
   </a>
   {% endfor %}
 </div>
-
-<p class="small muted" style="margin-top:2em">This product uses the FRED® API but is not endorsed
-  or certified by the Federal Reserve Bank of St. Louis. Each series links back to its FRED page —
-  verify figures at the source.</p>
+<p class="caption mt-5">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. Each series links back to its FRED page — verify figures at the source.</p>
 {% endblock %}

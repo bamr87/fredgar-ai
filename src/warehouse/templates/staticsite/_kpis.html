@@ -1,0 +1,7 @@
+{% load staticsite %}{% for h in headline %}
+<div class="stat">
+  <div class="stat-label" title="{{ h.concept }}">{{ h.label }}</div>
+  <div class="stat-value{% if h.value < 0 %} neg{% endif %}" title="{{ h.value_full }}">{{ h.value_display }}</div>
+  <div class="stat-sub">{% if h.unit_label %}<span class="badge">{{ h.unit_label }}</span> {% endif %}{% if h.span %}{{ h.span }} · {% endif %}{{ h.period_end|display_date }}</div>
+</div>
+{% endfor %}

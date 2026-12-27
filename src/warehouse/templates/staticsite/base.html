@@ -1,130 +1,88 @@
+{% load staticsite %}{# Same shell as frontend/src/layout/AppShell.tsx; styles come from assets/app.css (a copy of the app's index.css). #}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-root="{{ root }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Fredgar AI — Company Financials{% endblock %}</title>
-<style>
-  :root{
-    --bg:#f7f8fa; --ink:#1b2230; --muted:#5d6675; --subtle:#8a93a3;
-    --line:#e2e5eb; --line-strong:#cdd2db; --accent:#4f46e5; --accent-hover:#4338ca;
-    --accent-soft:#eef0fe; --accent-text:#4338ca; --viz-2:#0ea5e9;
-    --positive:#1a7f52; --positive-soft:#e6f4ec;
-    --radius-sm:6px; --radius:10px;
-    --shadow-sm:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.04);
-    --infobg:#f1f3f6; --hover:#eef0fe; --chip:#f1f3f6; --surface:#ffffff;
-    --font-mono:ui-monospace,'SF Mono','JetBrains Mono',Menlo,Consolas,monospace;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{
-      --bg:#0e1117; --ink:#e6e9ef; --muted:#9aa4b4; --subtle:#6b7585;
-      --line:#272d38; --line-strong:#39414f; --accent:#7c7bf5; --accent-hover:#9290ff;
-      --accent-soft:#1e2138; --accent-text:#a8a6ff; --viz-2:#38bdf8;
-      --positive:#3dd68c; --positive-soft:#11261c;
-      --infobg:#1d222b; --hover:#1e2138; --chip:#1d222b; --surface:#171b22;
-      --shadow-sm:0 1px 2px rgba(0,0,0,.3);
-    }
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
-  a{color:var(--accent-text);text-decoration:none}
-  a:hover{text-decoration:underline}
-  header.site{border-bottom:1px solid var(--line);padding:14px 20px;display:flex;
-    align-items:center;gap:14px;flex-wrap:wrap;background:var(--surface)}
-  header.site .brand-link{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:700;font-size:16px}
-  header.site .brand-link:hover{text-decoration:none}
-  .brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;flex:none;
-    background:linear-gradient(135deg,var(--accent),var(--viz-2));color:#fff;font-weight:800;
-    font-size:14px;box-shadow:var(--shadow-sm)}
-  header.site .tag{color:var(--muted);font-size:13px}
-  header.site .sitenav{margin-left:auto;display:flex;gap:16px;font-size:14px;align-items:center}
-  main{max-width:1080px;margin:0 auto;padding:22px 20px 60px}
-  h1{font-size:28px;margin:.2em 0 .1em;font-weight:700;line-height:1.2;letter-spacing:-.5px}
-  h2{font-size:21px;margin:1.6em 0 .5em;padding-bottom:.2em;border-bottom:1px solid var(--line)}
-  h3{font-size:16px;margin:1.2em 0 .4em}
-  .muted{color:var(--muted)}
-  .small{font-size:13px}
-  .sub{color:var(--muted);font-size:14px;margin:.1em 0 1em}
-  table{border-collapse:collapse;width:100%;margin:.4em 0 1em;font-size:14px}
-  th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
-  th{background:var(--infobg);font-weight:600}
-  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
-  tbody tr:hover{background:var(--hover)}
-  .toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:.2em 0}
-  button.btn,a.btn{font:13px inherit;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
-    border-radius:var(--radius-sm);padding:6px 12px;cursor:pointer;text-decoration:none;display:inline-block}
-  button.btn:hover,a.btn:hover{background:var(--chip);text-decoration:none}
-  button.btn-primary,a.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  button.btn-primary:hover,a.btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
-  .chip{display:inline-block;background:var(--chip);border-radius:10px;padding:1px 8px;font-size:12px;margin:0 4px 4px 0}
-  .infobox{float:right;width:300px;margin:0 0 16px 20px;border:1px solid var(--line);
-    border-radius:var(--radius);background:var(--infobg);padding:14px;font-size:13.5px}
-  .infobox h2{font-size:15px;border:0;margin:.2em 0 .6em;text-align:center}
-  .infobox dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
-  .infobox dt{color:var(--muted)} .infobox dd{margin:0;text-align:right;word-break:break-word}
-  .toc{border:1px solid var(--line);border-radius:var(--radius);padding:10px 14px;margin:1em 0;
-    background:var(--infobg);display:inline-block;min-width:240px}
-  .toc strong{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
-  .toc ol{margin:.4em 0 0;padding-left:20px}
-  .downloads a{margin:0 10px 6px 0}
-  .search{width:100%;max-width:480px;padding:9px 12px;font-size:15px;border:1px solid var(--line-strong);
-    border-radius:var(--radius-sm);background:var(--surface);color:var(--ink)}
-  footer.site{border-top:1px solid var(--line);color:var(--muted);font-size:13px;
-    max-width:1080px;margin:0 auto;padding:18px 20px 40px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
-  .card{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;background:var(--surface)}
-  .card .k{color:var(--muted);font-size:12px} .card .v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;font-family:var(--font-mono)}
-  .card .p{color:var(--muted);font-size:12px}
-  @media(max-width:720px){.infobox{float:none;width:auto;margin:0 0 16px}}
-  @media(max-width:640px){.tag.hide-narrow{display:none}}
-</style>
-{% block extra_style %}{% endblock %}
+<meta name="description" content="{% block description %}Source-cited SEC EDGAR company financials and FRED macro series. Free, no login.{% endblock %}">
+<link rel="icon" type="image/svg+xml" href="{{ root }}assets/favicon.svg">
+<script>
+  // Before first paint: mark JS on, and apply the theme the visitor chose (same key as the app).
+  document.documentElement.classList.add('js');
+  try {
+    var t = localStorage.getItem('edgarTheme');
+    if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+  } catch (e) { /* storage blocked: follow the OS */ }
+</script>
+<link rel="stylesheet" href="{{ root }}assets/app.css">
+<link rel="stylesheet" href="{{ root }}assets/site.css">
 </head>
 <body>
-<header class="site">
-  <a href="{{ root }}index.html" class="brand-link">
-    <span class="brand-mark" aria-hidden="true">F</span>
-    <span>Fredgar AI</span>
-  </a>
-  <span class="tag hide-narrow">Open SEC financial data — copy &amp; download friendly</span>
-  <nav class="sitenav">
-    <a href="{{ root }}index.html#browse">Companies</a>
-    {% if has_macro %}<a href="{{ root }}macro/index.html">Macro</a>{% endif %}
-    <a href="{{ root }}about.html">About</a>
-    {% if site.app_url %}<a href="{{ site.app_url }}/" target="_blank" rel="noreferrer">Live app ↗</a>{% endif %}
-    {% if site.source_url %}<a href="{{ site.source_url }}" target="_blank" rel="noreferrer">Source ↗</a>{% endif %}
-  </nav>
-</header>
-<main>
+<div class="shell">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="scrim" id="scrim"></div>
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="{{ root }}index.html">
+      <span class="brand-mark" aria-hidden="true">F</span>
+      <span>
+        <span class="brand-name">Fredgar AI</span>
+        <span class="brand-sub">Company &amp; macro intelligence</span>
+      </span>
+    </a>
+    <nav aria-label="Main">
+      <div class="nav-group-label">Overview</div>
+      {% include "staticsite/_nav_link.html" with key="home" icon="home" label="Home" href=root|add:"index.html" %}
+      <div class="nav-group-label">Explore</div>
+      {% include "staticsite/_nav_link.html" with key="companies" icon="building" label="Companies" href=root|add:"index.html#browse" %}
+      {% if has_macro %}{% include "staticsite/_nav_link.html" with key="macro" icon="globe" label="Macro Series" href=root|add:"macro/index.html" %}{% endif %}
+      {% if site.app_url %}
+      <div class="nav-group-label">In the live app</div>
+      {% include "staticsite/_nav_link.html" with key="-" icon="search" label="Filing Search" href=site.app_url|add:"/search" external=1 %}
+      {% include "staticsite/_nav_link.html" with key="-" icon="compare" label="Compare" href=site.app_url|add:"/compare" external=1 %}
+      {% include "staticsite/_nav_link.html" with key="-" icon="group" label="Peer Groups" href=site.app_url|add:"/peers" external=1 %}
+      {% endif %}
+    </nav>
+    <div class="sidebar-footer">
+      {% if site.app_url %}{% include "staticsite/_nav_link.html" with key="-" icon="external" label="Live app" href=site.app_url|add:"/" external=1 %}{% endif %}
+      {% if site.source_url %}{% include "staticsite/_nav_link.html" with key="-" icon="file" label="Source" href=site.source_url external=1 %}{% endif %}
+      {% include "staticsite/_nav_link.html" with key="about" icon="layers" label="About" href=root|add:"about.html" %}
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button type="button" class="btn btn-icon btn-ghost menu-btn" id="menu-btn" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">{% include "staticsite/_icon.html" with i="menu" %}</button>
+      <div class="combo grow topbar-search">
+        <div class="search-box">
+          {% include "staticsite/_icon.html" with i="search" size=16 %}
+          <input class="input" id="site-search" type="search" autocomplete="off" placeholder="Search companies by name, ticker, or CIK…" aria-label="Search companies" role="combobox" aria-expanded="false" aria-controls="site-search-results" aria-autocomplete="list">
+          <span class="kbd search-kbd">⌘K</span>
+        </div>
+        <div class="combo-panel" id="site-search-results" role="listbox" aria-label="Companies" hidden></div>
+      </div>
+      <div class="row gap-3 topbar-end">
+        <span class="provenance" title="This page is a snapshot built on this date"><span class="dot"></span><span class="as-of">As of {{ generated_at|display_date }}</span></span>
+        <button type="button" class="btn btn-icon btn-ghost" id="theme-btn" aria-label="Toggle theme"><span class="when-light">{% include "staticsite/_icon.html" with i="moon" %}</span><span class="when-dark">{% include "staticsite/_icon.html" with i="sun" %}</span></button>
+      </div>
+    </header>
+    <main id="main-content" class="main-content" tabindex="-1">
+      <div class="page">
 {% block content %}{% endblock %}
-</main>
-<footer class="site">
-  Data sourced from <a href="https://www.sec.gov/edgar" target="_blank" rel="noreferrer">SEC EDGAR</a>
-  (public XBRL facts and filings){% if has_macro %} and
-  <a href="https://fred.stlouisfed.org/" target="_blank" rel="noreferrer">FRED®</a>
-  (macro series; not endorsed or certified by the Federal Reserve Bank of St. Louis){% endif %}.
-  Informational use only — verify material figures against the
-  original filings. Generated {{ generated_at }} · <a href="{{ root }}about.html">About this site</a>{% if site.app_url %}
-  · <a href="{{ site.app_url }}/" target="_blank" rel="noreferrer">Interactive app</a>{% endif %}.
-</footer>
-<script>
-function copyTable(id){
-  var t=document.getElementById(id); if(!t) return;
-  var rows=[].slice.call(t.querySelectorAll('tr'));
-  var tsv=rows.map(function(tr){
-    return [].slice.call(tr.querySelectorAll('th,td')).map(function(c){
-      return (c.getAttribute('data-copy')!==null && c.getAttribute('data-copy')!==undefined)
-        ? c.getAttribute('data-copy') : c.innerText.trim();
-    }).join('\t');
-  }).join('\n');
-  navigator.clipboard.writeText(tsv).then(function(){flash(id);},function(){});
-}
-function flash(id){
-  var b=document.querySelector('[data-copy-for="'+id+'"]');
-  if(b){var o=b.innerText;b.innerText='✓ Copied';setTimeout(function(){b.innerText=o;},1400);}
-}
-{% block script %}{% endblock %}
-</script>
+      </div>
+    </main>
+    <footer class="site-footer caption">
+      Data sourced from <a href="https://www.sec.gov/edgar" target="_blank" rel="noreferrer">SEC EDGAR</a>
+      (public XBRL facts and filings){% if has_macro %} and
+      <a href="https://fred.stlouisfed.org/" target="_blank" rel="noreferrer">FRED®</a>
+      (macro series; not endorsed or certified by the Federal Reserve Bank of St. Louis){% endif %}.
+      Informational use only — verify material figures against the original filings.
+      Generated {{ generated_at }} · <a href="{{ root }}about.html">About this site</a>{% if site.app_url %}
+      · <a href="{{ site.app_url }}/" target="_blank" rel="noreferrer">Interactive app</a>{% endif %}.
+    </footer>
+  </div>
+</div>
+<script src="{{ root }}assets/companies.js"></script>
+<script src="{{ root }}assets/site.js"></script>
 </body>
 </html>

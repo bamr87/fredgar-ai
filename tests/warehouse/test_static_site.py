@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 import decimal
 import json
+import re
 
 import pytest
 from django.core.management import call_command
@@ -307,11 +308,9 @@ def test_landing_page_hero_and_stats(company, tmp_path):
     assert 'id="browse"' in index_html
     assert "companies.csv" in index_html
 
-    # Aggregate stats are real sums over the published companies, rendered as the
-    # JS count-up target (data-count) AND as the no-JS fallback text content.
-    assert 'data-count="1"' in index_html  # company_count
-    assert 'data-count="3"' in index_html  # total_facts (3 facts on the fixture company)
-    assert 'data-count="1"' in index_html  # total_filings
+    # Aggregate stats are real sums over the published companies.
+    assert 'title="3 facts"' in index_html  # 3 facts on the fixture company
+    assert 'title="1 filings"' in index_html
 
 
 @pytest.mark.django_db
@@ -342,7 +341,7 @@ def test_landing_page_demo_widget_handles_company_without_headline_data(
 
     assert "Thin Data Co" in index_html
     assert "Financial snapshot not yet computed for this company." in index_html
-    assert 'data-count="2"' in index_html  # company_count now 2
+    assert "2 companies — open one" in index_html
 
 
 @pytest.mark.django_db
@@ -436,3 +435,52 @@ def test_landing_demo_widget_has_empty_state(company, tmp_path):
     generate_site([company], tmp_path)
     index_html = (tmp_path / "index.html").read_text()
     assert 'id="demo-empty"' in index_html
+
+
+@pytest.mark.django_db
+def test_headline_uses_the_most_recent_revenue_tag(company):
+    """A company that switched XBRL tags shows its current revenue, not the old tag's."""
+    Fact.objects.create(
+        company=company,
+        taxonomy="us-gaap",
+        concept="RevenueFromContractWithCustomerExcludingAssessedTax",
+        value=decimal.Decimal("1000"),
+        unit="USD",
+        period_start=datetime.date(2017, 1, 1),
+        period_end=datetime.date(2017, 12, 31),
+    )
+    ctx = build_company_context(company)
+    revenue = next(h for h in ctx["headline"] if h["key"] == "revenue")
+    assert revenue["concept"] == "Revenues"
+    assert revenue["span"] == "12 mo"
+    assert [r["label"] for r in ctx["ratios"]] == ["Net margin"]
+    assert ctx["trend"]["start"] == "2017-12"  # the trend still spans both tags
+
+
+@pytest.mark.django_db
+def test_ratios_skip_inputs_from_different_periods(company):
+    Fact.objects.filter(company=company, concept="NetIncomeLoss").update(
+        period_start=datetime.date(2023, 10, 1)
+    )
+    assert build_company_context(company)["ratios"] == []
+
+
+@pytest.mark.django_db
+def test_pages_share_the_app_shell_and_have_no_duplicate_ids(company, tmp_path):
+    """Duplicate ids once made "Copy" read a heading instead of its table."""
+    generate_site([company], tmp_path)
+    for name in ("app.css", "site.css", "site.js", "favicon.svg", "companies.js"):
+        assert (tmp_path / "assets" / name).exists()
+    assert "Apple Inc." in (tmp_path / "assets" / "companies.js").read_text()
+
+    page_path = tmp_path / "companies" / company.cik / "index.html"
+    for path in (tmp_path / "index.html", tmp_path / "about.html", page_path):
+        html = path.read_text()
+        assert 'class="sidebar"' in html
+        ids = re.findall(r'\sid="([^"]+)"', html)
+        assert len(ids) == len(set(ids))
+
+    page = page_path.read_text()
+    assert 'href="../../assets/app.css"' in page
+    for target in re.findall(r"copyTable\('([^']+)'\)", page):
+        assert re.search(rf'<table[^>]* id="{target}"', page)

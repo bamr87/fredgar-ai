@@ -1,0 +1,328 @@
+/* Static-mirror additions to app.css (a copy of frontend/src/index.css).
+   Only what the app does with inline styles or React, or does not have. */
+
+[hidden] {
+  display: none !important;
+}
+
+/* Shell */
+a.brand,
+a.tab,
+a.cat-item,
+a.tile {
+  color: inherit;
+}
+a.brand:hover,
+a.tab:hover,
+a.cat-item:hover,
+a.btn:hover,
+a.tile:hover {
+  text-decoration: none;
+}
+.brand-name,
+.brand-sub {
+  display: block;
+}
+a.tab,
+a.cat-item {
+  color: var(--c-text-muted);
+}
+a.tab.active,
+a.cat-item.active {
+  color: var(--c-accent-text);
+}
+.topbar-search {
+  max-width: 460px;
+}
+.topbar-end {
+  margin-left: auto;
+}
+.topbar .provenance .dot {
+  color: var(--c-positive);
+}
+.site-footer {
+  max-width: var(--maxw);
+  width: 100%;
+  margin: auto auto 0;
+  padding: var(--sp-5);
+}
+.combo-item {
+  color: var(--c-text);
+}
+.combo-item:hover {
+  text-decoration: none;
+}
+.combo-item .brand-mark {
+  width: 28px;
+  height: 28px;
+  font-size: 12px;
+  background: var(--c-surface-3);
+  color: var(--c-text-muted);
+}
+.combo-item .name {
+  font-weight: 600;
+}
+
+/* Theme button: show the icon for the theme you would switch to */
+.when-light,
+.when-dark {
+  display: inline-flex;
+}
+.when-dark,
+:root[data-theme='dark'] .when-light {
+  display: none;
+}
+:root[data-theme='dark'] .when-dark {
+  display: inline-flex;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .when-light {
+    display: none;
+  }
+  :root:not([data-theme]) .when-dark {
+    display: inline-flex;
+  }
+}
+
+/* Landing */
+.landing,
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+.landing > h2 {
+  margin-top: var(--sp-5);
+}
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-7) var(--sp-5);
+  text-align: center;
+}
+.hero h1 {
+  max-width: 24ch;
+  text-wrap: balance;
+}
+.hero p {
+  max-width: 60ch;
+}
+.card-head h2 {
+  font-size: var(--fs-lg);
+}
+.filter {
+  width: 280px;
+  max-width: 100%;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-2);
+}
+.tile h3 {
+  font-size: var(--fs-md);
+}
+.tile p {
+  color: var(--c-text-muted);
+  font-size: var(--fs-sm);
+}
+.pill.active {
+  background: var(--c-accent-soft);
+  border-color: var(--c-accent);
+  color: var(--c-accent-text);
+}
+.example-card {
+  display: grid;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+}
+.js .example-card:not(.active) {
+  display: none;
+}
+
+/* Company page */
+.avatar {
+  width: 52px;
+  height: 52px;
+  font-size: 20px;
+  border-radius: 12px;
+}
+.identity-end {
+  align-items: flex-end;
+}
+.panel {
+  margin-top: var(--sp-4);
+}
+#statements {
+  align-items: start;
+}
+/* Anchors land below the sticky top bar */
+[id] {
+  scroll-margin-top: calc(var(--topbar-h) + var(--sp-4));
+}
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: var(--sp-3);
+}
+.kpis .stat {
+  padding: var(--sp-2);
+}
+.kpis .stat-value {
+  font-size: var(--fs-lg);
+}
+.ratios {
+  border-top: 1px solid var(--c-border);
+}
+.ratios .kpis {
+  margin-top: var(--sp-3);
+}
+.kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--sp-3);
+  margin: 0;
+}
+.kv dt {
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--c-text-muted);
+}
+.kv dd {
+  margin: 0;
+}
+.trend {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--sp-2) var(--sp-3);
+}
+.trend svg {
+  width: 100%;
+  height: 200px;
+  overflow: visible;
+}
+/* Labels centred on the gridlines: half a line above and below the plot */
+.trend-ticks {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  margin: -0.75em 0;
+  text-align: right;
+}
+.trend-dates {
+  grid-column: 2;
+}
+.trend-grid {
+  stroke: var(--c-border);
+  vector-effect: non-scaling-stroke;
+}
+.trend-line {
+  fill: none;
+  stroke: var(--viz-1);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.trend-area {
+  fill: var(--viz-1);
+  opacity: 0.12;
+}
+.note {
+  background: var(--c-surface-2);
+  padding: var(--sp-3);
+  border-radius: var(--radius-sm);
+}
+
+/* Macro */
+.series-grid {
+  align-items: start;
+}
+.series-grid h3 {
+  font-size: var(--fs-base);
+}
+.series-latest {
+  flex: none;
+}
+.series-latest .num {
+  font-weight: 650;
+}
+.spark {
+  width: 100%;
+  height: 90px;
+}
+summary {
+  cursor: pointer;
+  color: var(--c-accent-text);
+}
+
+/* Long-form text (About, AI analysis) */
+.prose > * + * {
+  margin-top: var(--sp-3);
+}
+.prose > h2 {
+  margin-top: var(--sp-6);
+}
+.prose > h2:first-child {
+  margin-top: 0;
+}
+.prose p,
+.prose li {
+  max-width: 75ch;
+}
+.prose ul,
+ul.prose {
+  padding-left: var(--sp-5);
+}
+ul.prose {
+  padding-left: calc(var(--sp-4) + var(--sp-5));
+  margin: 0;
+}
+.prose li + li {
+  margin-top: var(--sp-2);
+}
+
+@media (max-width: 880px) {
+  .topbar {
+    padding: 0 var(--sp-4);
+  }
+  .search-kbd,
+  .as-of {
+    display: none;
+  }
+  .identity-end {
+    align-items: flex-start;
+  }
+  .cat-rail {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+  .cat-rail > * {
+    flex: none;
+  }
+  .hero {
+    padding: var(--sp-6) var(--sp-4);
+  }
+  .hero h1 {
+    font-size: var(--fs-xl);
+  }
+  /* Without JavaScript nothing can open the drawer, so the menu sits in the page. */
+  html:not(.js) .sidebar {
+    position: static;
+    transform: none;
+    width: auto;
+    height: auto;
+    box-shadow: none;
+  }
+}
+html:not(.js) :is(#menu-btn, #theme-btn, .topbar-search, .filter, #demo-pills, [data-copy-for]) {
+  display: none;
+}
+
+/* Print every section, not just the open tab */
+@media print {
+  .panel[hidden] {
+    display: grid !important;
+  }
+}
