@@ -1,12 +1,12 @@
 /** Application chrome: skip link, sidebar navigation + sticky top bar with global
  *  search, theme toggle, backend-readiness indicator, and admin status, around
  *  the page's one main landmark (`#main-content`), which holds the routed page. */
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
-import { useApp } from '../lib/app-context'
-import { useReady } from '../lib/queries'
-import { cx } from '../lib/format'
-import { CompanySearch } from '../components/CompanySearch'
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
+import { useApp } from '../lib/app-context';
+import { useReady } from '../lib/queries';
+import { cx } from '../lib/format';
+import { CompanySearch } from '../components/CompanySearch';
 import {
   IconBuilding,
   IconCompare,
@@ -18,14 +18,17 @@ import {
   IconSearch,
   IconSettings,
   IconSun,
-} from '../components/ui/icons'
+} from '../components/ui/icons';
 
 // Public, read-only static mirror of the warehouse (GitHub Pages). Optional —
 // the link renders only when the deployment sets VITE_STATIC_SITE_URL.
-const STATIC_SITE_URL = import.meta.env.VITE_STATIC_SITE_URL?.replace(/\/$/, '') || ''
+const STATIC_SITE_URL = import.meta.env.VITE_STATIC_SITE_URL?.replace(/\/$/, '') || '';
 
 const NAV = [
-  { group: 'Overview', items: [{ to: '/', label: 'Dashboard', icon: <IconDashboard />, end: true }] },
+  {
+    group: 'Overview',
+    items: [{ to: '/', label: 'Dashboard', icon: <IconDashboard />, end: true }],
+  },
   {
     group: 'Explore',
     items: [
@@ -36,48 +39,66 @@ const NAV = [
       { to: '/macro', label: 'Macro Series', icon: <IconGlobe /> },
     ],
   },
-]
+];
 
 function ThemeToggle() {
-  const { theme, setTheme } = useApp()
-  const isDark = theme === 'dark'
+  const { theme, setTheme } = useApp();
+  const isDark = theme === 'dark';
   return (
-    <button className="btn btn-icon btn-ghost" title={`Theme: ${theme}`} onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label="Toggle theme">
+    <button
+      className="btn btn-icon btn-ghost"
+      title={`Theme: ${theme}`}
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
+      aria-label="Toggle theme"
+    >
       {isDark ? <IconSun width={18} height={18} /> : <IconMoon width={18} height={18} />}
     </button>
-  )
+  );
 }
 
 function ReadyDot() {
-  const ready = useReady()
-  const ok = ready.data?.status === 'ok'
-  const color = ready.isPending ? 'var(--c-text-subtle)' : ok ? 'var(--c-positive)' : 'var(--c-negative)'
+  const ready = useReady();
+  const ok = ready.data?.status === 'ok';
+  const color = ready.isPending
+    ? 'var(--c-text-subtle)'
+    : ok
+      ? 'var(--c-positive)'
+      : 'var(--c-negative)';
   return (
     <span className="provenance" title={ok ? 'Backend healthy' : 'Backend unreachable'}>
       <span className="dot" style={{ color }} />
-      <span className="hide-sm">{ready.isPending ? 'Checking…' : ok ? 'API online' : 'API offline'}</span>
+      <span className="hide-sm">
+        {ready.isPending ? 'Checking…' : ok ? 'API online' : 'API offline'}
+      </span>
     </span>
-  )
+  );
 }
 
 export function AppShell() {
-  const { isAdmin } = useApp()
-  const [menuOpen, setMenuOpen] = useState(false)
+  const { isAdmin } = useApp();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // Cmd/Ctrl+K focuses the global company search — unless the user is already
   // typing in a field, so the shortcut never steals focus mid-edit.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        const el = document.activeElement as HTMLElement | null
-        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
-        e.preventDefault()
-        document.querySelector<HTMLInputElement>('.topbar input')?.focus()
+        const el = document.activeElement as HTMLElement | null;
+        if (
+          el &&
+          (el.tagName === 'INPUT' ||
+            el.tagName === 'TEXTAREA' ||
+            el.tagName === 'SELECT' ||
+            el.isContentEditable)
+        )
+          return;
+        e.preventDefault();
+        document.querySelector<HTMLInputElement>('.topbar input')?.focus();
       }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   return (
     <div className="shell">
@@ -100,7 +121,12 @@ export function AppShell() {
             <div key={g.group}>
               <div className="nav-group-label">{g.group}</div>
               {g.items.map((it) => (
-                <NavLink key={it.to} to={it.to} end={(it as { end?: boolean }).end} className={({ isActive }) => cx('nav-item', isActive && 'active')}>
+                <NavLink
+                  key={it.to}
+                  to={it.to}
+                  end={(it as { end?: boolean }).end}
+                  className={({ isActive }) => cx('nav-item', isActive && 'active')}
+                >
                   {it.icon}
                   {it.label}
                 </NavLink>
@@ -110,22 +136,40 @@ export function AppShell() {
         </nav>
         <div className="sidebar-footer">
           {STATIC_SITE_URL && (
-            <a className="nav-item" href={`${STATIC_SITE_URL}/`} target="_blank" rel="noreferrer" title="Static, no-login mirror of this data">
+            <a
+              className="nav-item"
+              href={`${STATIC_SITE_URL}/`}
+              target="_blank"
+              rel="noreferrer"
+              title="Static, no-login mirror of this data"
+            >
               <IconGlobe />
               Public mirror ↗
             </a>
           )}
-          <NavLink to="/settings" className={({ isActive }) => cx('nav-item', isActive && 'active')} onClick={() => setMenuOpen(false)}>
+          <NavLink
+            to="/settings"
+            className={({ isActive }) => cx('nav-item', isActive && 'active')}
+            onClick={() => setMenuOpen(false)}
+          >
             <IconSettings />
             Settings
-            {isAdmin && <span className="badge badge-pos" style={{ marginLeft: 'auto' }}>admin</span>}
+            {isAdmin && (
+              <span className="badge badge-pos" style={{ marginLeft: 'auto' }}>
+                admin
+              </span>
+            )}
           </NavLink>
         </div>
       </aside>
 
       <div className="main">
         <header className="topbar">
-          <button className="btn btn-icon btn-ghost menu-btn" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+          <button
+            className="btn btn-icon btn-ghost menu-btn"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Open menu"
+          >
             <IconMenu width={18} height={18} />
           </button>
           <div style={{ maxWidth: 460 }} className="grow">
@@ -143,5 +187,5 @@ export function AppShell() {
         </main>
       </div>
     </div>
-  )
+  );
 }
