@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   var root = document.documentElement;
+  // This file is <site>/assets/site.js, so the site root is one level up.
+  var siteRoot = new URL('../', document.currentScript.src);
   var byId = function (id) {
     return document.getElementById(id);
   };
@@ -95,7 +97,7 @@
     hits.forEach(function (c, i) {
       var item = el('a', 'combo-item');
       item.id = 'site-search-' + i;
-      item.href = root.getAttribute('data-root') + c.href;
+      item.href = new URL(c.href, siteRoot).href;
       item.tabIndex = -1;
       item.setAttribute('role', 'option');
       item.appendChild(el('div', 'brand-mark', (c.ticker || c.name).slice(0, 2).toUpperCase()));
