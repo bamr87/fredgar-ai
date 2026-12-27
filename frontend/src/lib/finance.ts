@@ -61,21 +61,33 @@ export const TREND_CONCEPTS: ConceptSpec[] = [
 
 export const HIGHLIGHT_CONCEPTS: string[] = [...new Set(HIGHLIGHT_KPIS.flatMap((k) => k.concepts))];
 
+/** The chain's most recently reported fact; on a tie, the earlier concept wins.
+ *  Companies switch XBRL tags, so the first tag in the chain can be years stale. */
 export function pickLatest(
   values: Record<string, LatestValue>,
   concepts: string[]
 ): LatestValue | undefined {
+  let best: LatestValue | undefined;
   for (const concept of concepts) {
     const row = values[concept];
-    if (row && row.value != null) return row;
+    if (!row || row.value == null) continue;
+    if (!best || (row.period_end ?? '') > (best.period_end ?? '')) best = row;
   }
-  return undefined;
+  return best;
 }
 
 export function pickHighlights(
   values: Record<string, LatestValue>
 ): Record<string, LatestValue | undefined> {
   return Object.fromEntries(HIGHLIGHT_KPIS.map((k) => [k.key, pickLatest(values, k.concepts)]));
+}
+
+/** Length of a durational fact ("3 mo", "12 mo"); empty for point-in-time facts. */
+export function periodSpan(row: LatestValue | undefined): string {
+  if (!row?.period_start || !row.period_end) return '';
+  const days = (Date.parse(row.period_end) - Date.parse(row.period_start)) / 86_400_000;
+  const months = Math.round(days / 30.4);
+  return months > 0 ? `${months} mo` : '';
 }
 
 export type DerivedRatio = {
@@ -86,28 +98,30 @@ export type DerivedRatio = {
   signed: boolean;
 };
 
+/** Margins and liabilities/equity, each only when both inputs cover the same period. */
 export function computeRatios(picked: Record<string, LatestValue | undefined>): DerivedRatio[] {
   const v = (key: string) => num(picked[key]?.value);
+  const samePeriod = (a: string, b: string) =>
+    picked[a]?.period_end === picked[b]?.period_end &&
+    picked[a]?.period_start === picked[b]?.period_start;
   const rev = v('revenue');
-  const gross = v('gross_profit');
-  const op = v('op_income');
-  const net = v('net_income');
   const liab = v('liabilities');
   const eq = v('equity');
   const out: DerivedRatio[] = [];
-  const addPct = (key: string, label: string, numr: number | null) => {
-    if (rev == null || rev === 0 || numr == null) return;
+  const addPct = (key: string, label: string, input: string) => {
+    const numr = v(input);
+    if (rev == null || rev === 0 || numr == null || !samePeriod('revenue', input)) return;
     const value = numr / rev;
     out.push({ key, label, value, display: pct(value), signed: true });
   };
-  addPct('gross_margin', 'Gross margin', gross);
-  addPct('operating_margin', 'Operating margin', op);
-  addPct('net_margin', 'Net margin', net);
-  if (eq != null && eq !== 0 && liab != null) {
+  addPct('gross_margin', 'Gross margin', 'gross_profit');
+  addPct('operating_margin', 'Operating margin', 'op_income');
+  addPct('net_margin', 'Net margin', 'net_income');
+  if (eq != null && eq !== 0 && liab != null && samePeriod('liabilities', 'equity')) {
     const value = liab / eq;
     out.push({
       key: 'debt_to_equity',
-      label: 'Debt / equity',
+      label: 'Liabilities / equity',
       value,
       display: `${value.toFixed(2)}x`,
       signed: false,

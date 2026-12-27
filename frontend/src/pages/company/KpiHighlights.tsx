@@ -3,6 +3,7 @@ import {
   HIGHLIGHT_CONCEPTS,
   HIGHLIGHT_KPIS,
   computeRatios,
+  periodSpan,
   pickHighlights,
   toneClass,
 } from '../../lib/finance';
@@ -57,7 +58,9 @@ export function KpiHighlights({ id }: { id: number }) {
                         {row?.unit ? (
                           <span className="badge">{measureLabel(row.unit) || row.unit}</span>
                         ) : null}
-                        {row?.period_end ? ` ${date(row.period_end)}` : ''}
+                        {row?.period_end
+                          ? ` ${[periodSpan(row), date(row.period_end)].filter(Boolean).join(' · ')}`
+                          : ''}
                       </div>
                     </div>
                   );
@@ -66,8 +69,8 @@ export function KpiHighlights({ id }: { id: number }) {
               {ratios.length > 0 && (
                 <div className="card-body" style={{ borderTop: '1px solid var(--c-border)' }}>
                   <div className="caption" style={{ marginBottom: 'var(--sp-3)' }}>
-                    Derived ratios from the highlights above (latest fact per concept, so input
-                    periods can differ)
+                    Derived ratios from the highlights above, shown only where both inputs cover the
+                    same period
                   </div>
                   <div className="row gap-3 wrap">
                     {ratios.map((r) => (

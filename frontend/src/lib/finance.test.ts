@@ -3,6 +3,7 @@ import {
   computeRatios,
   formatDerivedMetric,
   periodChange,
+  periodSpan,
   pickLatest,
   withPeriodChange,
 } from './finance';
@@ -25,6 +26,11 @@ describe('pickLatest', () => {
     expect(
       pickLatest(values, ['RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues'])?.value
     ).toBe(100);
+  });
+  it('prefers the most recent period over chain order', () => {
+    const stale = { ...fact('A', 27), period_end: '2022-01-30' };
+    expect(pickLatest({ A: stale, B: fact('B', 116) }, ['A', 'B'])?.concept).toBe('B');
+    expect(pickLatest({ A: fact('A', 1), B: fact('B', 2) }, ['A', 'B'])?.concept).toBe('A');
   });
   it('skips null values', () => {
     const values = { Revenues: fact('Revenues', 0) };
@@ -54,11 +60,24 @@ describe('computeRatios', () => {
     expect(ratios[2].display).toBe('10.0%');
     expect(ratios[3].display).toBe('3.00x');
   });
+  it('omits ratios whose inputs cover different periods', () => {
+    const gross_profit = { ...fact('GrossProfit', 5), period_end: '2009-12-31' };
+    const net_income = { ...fact('NetIncomeLoss', 5), period_start: '2024-10-01' };
+    expect(computeRatios({ revenue: fact('Revenues', 200), gross_profit, net_income })).toEqual([]);
+  });
   it('omits ratios when revenue is missing or zero', () => {
     expect(
       computeRatios({ revenue: fact('Revenues', 0), gross_profit: fact('GrossProfit', 10) })
     ).toEqual([]);
     expect(computeRatios({ gross_profit: fact('GrossProfit', 10) })).toEqual([]);
+  });
+});
+
+describe('periodSpan', () => {
+  it('labels durational facts and leaves point-in-time facts blank', () => {
+    expect(periodSpan(fact('Revenues', 1))).toBe('12 mo');
+    expect(periodSpan({ ...fact('Revenues', 1), period_start: '2024-10-01' })).toBe('3 mo');
+    expect(periodSpan({ ...fact('Assets', 1), period_start: null })).toBe('');
   });
 });
 

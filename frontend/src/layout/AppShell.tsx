@@ -43,7 +43,10 @@ const NAV = [
 
 function ThemeToggle() {
   const { theme, setTheme } = useApp();
-  const isDark = theme === 'dark';
+  // 'system' follows the OS, so the first click must flip what is on screen.
+  const isDark =
+    theme === 'dark' ||
+    (theme === 'system' && !!window.matchMedia?.('(prefers-color-scheme: dark)').matches);
   return (
     <button
       className="btn btn-icon btn-ghost"
