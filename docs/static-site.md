@@ -17,17 +17,25 @@ Both are rendered from the same services (`build_company_context` reuses the pro
 
 One page per company (infobox, headline snapshot, financial statements with per-line SEC source links, derived metrics, leadership, stakeholder index, filings, documents, XBRL fact preview) plus:
 
-- `index.html` — the landing/hero page: headline, a live client-side "search a real company"
-demo widget (built from data already computed per company during the publish loop — no extra queries, no client fetches), a feature tour of what's mirrored here vs. app-only, an editions comparison, a disclosure section, and the full searchable company table (`#browse`, unchanged behavior from before) below the marketing content
+- `index.html` — the landing page: headline, warehouse totals, the full filterable company table (`#browse`), an "At a glance" card per featured company, a feature tour of what is here vs. app-only, an editions comparison and a disclosure section
 - `about.html` — data sources, methodology, and the two-front-ends story
 - `macro/` — the **FRED macro section** (when series data is warehoused): `macro/index.html`
 lists the curated theme bundles; `macro/<slug>/index.html` renders each bundle's series with latest value, 1M/1Y deltas, a server-rendered SVG sparkline (no JS required), curation notes, industry-relevance tags, and a link back to the series on fred.stlouisfed.org — plus per-bundle `observations.csv` (full synced history, long format) and `bundle.json`. Includes the required FRED® API attribution. Omitted entirely when nothing is synced — no empty shell pages, and the "Macro" nav link only appears when the section exists.
 - per-company `company.json`, `facts.csv`, `metrics.csv`, `statements.csv`, `filings.csv`, `leadership.csv`; site-wide `companies.json` / `companies.csv`
+- `assets/` — the shared stylesheet, scripts, favicon and the company list behind the top bar's search
 - `.nojekyll` (always) and `sitemap.xml` / `robots.txt` (when a base URL is configured)
 
-### The landing page's live demo
+### One design with the app
 
-`generate_site()` collects a small "featured companies" list while it's already looping over every company to render their pages — zero additional DB queries. Featured companies are preferred by whether they have any of the three demo-shown concepts (Revenue, Net Income, Total Assets) and then by richest data (`counts.facts`), capped at `FEATURED_LIMIT` (8). Their identity, headline figures, and fact/filing counts are rendered as ordinary server-side HTML (`.example-card` elements) — visible and fully readable with JavaScript disabled. A small vanilla-JS enhancement (the `block script` template block in `index.html`) adds a `.js` class to `<html>`, which is what actually collapses the cards to one-at-a-time with pill-switching and enables the search-filter box; without JS, every example simply renders stacked. Company data with no matching headline concept still appears in the demo with a graceful fallback message instead of blank figures.
+The mirror uses the interactive app's design system, shell (sidebar, top bar, search, theme toggle), company tabs and number formats.
+
+- **Stylesheet:** [`frontend/src/index.css`](../frontend/src/index.css) is the only place to change the design. The mirror renders from `src/` alone, so it carries a copy: run `python3 tools/sync_site_assets.py --write` after editing it. A test fails while the copy is stale. Mirror-only rules go in [`assets/site.css`](../src/warehouse/templates/staticsite/assets/site.css).
+- **Figures:** [`static_site_format.py`](../src/warehouse/services/static_site_format.py) mirrors the app's `format.ts` and `finance.ts`. Each headline KPI takes the most recently reported fact in its concept chain, because companies switch XBRL tags, and a ratio appears only when both inputs cover the same period. A test compares the two KPI lists.
+- **Without JavaScript** every page still reads in full: the company tabs become jump links to stacked sections, and all example cards show.
+
+### The landing page's featured companies
+
+`generate_site()` collects the featured companies while it loops over every company, with no extra queries. It prefers companies that have a headline KPI (revenue, net income, total assets), then the most facts, capped at `FEATURED_LIMIT` (8). The cards are server-rendered; [`site.js`](../src/warehouse/templates/staticsite/assets/site.js) shows one at a time.
 
 ## The pipeline
 
@@ -80,7 +88,9 @@ The published site itself remains the presentation-layer dataset (per-company `c
 
 - a **weekly schedule** (Mondays 11:17 UTC, an hour after the dataset refresh),
 - **manual dispatch** (optional `tickers` input to publish a subset),
-- **every push to `main`** (self-heals if anything else deploys over the site).
+- **pushes to `main`** that touch `src/**`, `requirements.txt` or the workflow itself.
+
+The Pages source must be "GitHub Actions". With "Deploy from a branch", GitHub also builds the README with Jekyll on every push and overwrites this site.
 
 One-time repository setup:
 

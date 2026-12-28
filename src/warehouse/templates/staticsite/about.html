@@ -1,9 +1,10 @@
 {% extends "staticsite/base.html" %}
 {% block title %}About — Fredgar AI Company Financials{% endblock %}
 {% block content %}
-<h1>About this site</h1>
-<p class="sub">A static, publicly browsable mirror of the Fredgar AI warehouse —
-  {{ company_count }} compan{{ company_count|pluralize:"y,ies" }} of SEC financial data, no login required.</p>
+<div class="page-header"><h1>About this site</h1>
+<p class="page-desc">A static, publicly browsable mirror of the Fredgar AI warehouse —
+  {{ company_count }} compan{{ company_count|pluralize:"y,ies" }} of SEC financial data, no login required.</p></div>
+<div class="card card-pad prose">
 
 <h2 id="what">What this is</h2>
 <p><strong>Fredgar AI</strong> (FRED + EDGAR, with AI) collects public company data from
@@ -14,7 +15,7 @@
   account or a running backend.</p>
 
 <h2 id="editions">Two ways to use Fredgar AI</h2>
-<table>
+<div class="table-wrap"><table class="tbl">
   <thead><tr><th></th><th>This static mirror</th><th>Interactive app</th></tr></thead>
   <tbody>
     <tr>
@@ -33,9 +34,9 @@
       <td>Cohort comparison, peer groups, filing full-text search, macro series, AI-assisted analysis</td>
     </tr>
   </tbody>
-</table>
+</table></div>
 {% if site.app_url %}
-<p><a class="btn" href="{{ site.app_url }}/" target="_blank" rel="noreferrer">Open the interactive app ↗</a></p>
+<p><a class="btn btn-primary" href="{{ site.app_url }}/" target="_blank" rel="noreferrer">Open the interactive app ↗</a></p>
 {% endif %}
 
 <h2 id="data">Where the data comes from</h2>
@@ -76,4 +77,5 @@
 <p class="muted">Informational use only. Figures are machine-extracted from public filings and may
   contain extraction or tagging errors — always verify material numbers against the original SEC
   filings linked on each page. Nothing here is investment advice.</p>
+</div>
 {% endblock %}

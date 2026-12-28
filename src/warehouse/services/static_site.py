@@ -14,6 +14,7 @@ import datetime
 import heapq
 import io
 import json
+import shutil
 from pathlib import Path
 from typing import Any, Iterable, cast
 
@@ -34,18 +35,18 @@ from warehouse.services.edgar.statements import (
     available_statement_types,
     build_financial_statement,
 )
+from warehouse.services.static_site_format import (
+    HIGHLIGHT_KPIS,
+    REVENUE_CONCEPTS,
+    by_unit,
+    full_precision,
+    highlight_ratios,
+    metric_value,
+    pick_highlights,
+    trend_chart,
+)
 
-# Headline concepts shown in the per-company snapshot.
-HEADLINE_CONCEPTS = [
-    ("Revenues", "Revenue"),
-    ("CostOfGoodsAndServicesSold", "Cost of Revenue"),
-    ("OperatingIncomeLoss", "Operating Income"),
-    ("NetIncomeLoss", "Net Income"),
-    ("Assets", "Total Assets"),
-    ("Liabilities", "Total Liabilities"),
-    ("StockholdersEquity", "Stockholders' Equity"),
-    ("CashAndCashEquivalentsAtCarryingValue", "Cash & Equivalents"),
-]
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "templates" / "staticsite" / "assets"
 
 STATEMENT_TITLES = {
     "income_statement": "Income Statement",
@@ -56,9 +57,9 @@ STATEMENT_TITLES = {
 # How many fact rows to render inline (the full set is always downloadable).
 FACT_PREVIEW_LIMIT = 100
 
-# Landing-page "try it" demo: concepts shown per featured company (subset of
-# HEADLINE_CONCEPTS) and how many companies to feature.
-FEATURED_CONCEPTS = {"Revenues", "NetIncomeLoss", "Assets"}
+# Landing-page "try it" demo: KPIs shown per featured company (subset of
+# HIGHLIGHT_KPIS) and how many companies to feature.
+FEATURED_KPIS = {"revenue", "net_income", "assets"}
 FEATURED_LIMIT = 8
 
 
@@ -117,7 +118,8 @@ def build_company_context(company: Company) -> dict[str, Any]:
             {
                 "label": li["label"],
                 "value": li["value"],
-                "value_display": fmt_value(li["value"], li["unit"]),
+                "value_display": by_unit(li["value"], li["unit"]),
+                "value_full": full_precision(li["value"], li["unit"]),
                 "accession": li["accession"],
                 "accession_url": sec_filing_url(company.cik, li["accession"])
                 if li["accession"]
@@ -134,21 +136,12 @@ def build_company_context(company: Company) -> dict[str, Any]:
             }
         )
 
-    # Headline facts (latest per concept).
-    latest = EdgarAnalyticsService.latest_by_concepts(company, [c for c, _ in HEADLINE_CONCEPTS])
-    headline = []
-    for concept, label in HEADLINE_CONCEPTS:
-        row = latest.get(concept)
-        if row:
-            headline.append(
-                {
-                    "label": label,
-                    "concept": concept,
-                    "value_display": fmt_value(row["value"], row["unit"]),
-                    "period_end": row["period_end"],
-                    "unit": row["unit"],
-                }
-            )
+    # Headline KPIs, ratios and revenue trend: the app's Overview tab.
+    concepts = [c for _key, _label, chain in HIGHLIGHT_KPIS for c in chain]
+    headline = pick_highlights(EdgarAnalyticsService.latest_by_concepts(company, concepts))
+    revenue_series = EdgarAnalyticsService.timeseries_for_concepts(
+        company, REVENUE_CONCEPTS, annual_only=True
+    )
 
     # Derived metrics (latest per key).
     metric_rows: list[dict[str, Any]] = []
@@ -166,7 +159,8 @@ def build_company_context(company: Company) -> dict[str, Any]:
                 "key": m["key"],
                 "period_end": str(m["period_end"]) if m["period_end"] else "",
                 "value": str(m["value"]) if m["value"] is not None else "",
-                "value_display": fmt_value(m["value"], m["unit"]),
+                "value_display": metric_value(m["key"], m["value"], m["unit"]),
+                "value_full": full_precision(m["value"], m["unit"]),
                 "unit": m["unit"],
             }
         )
@@ -285,6 +279,8 @@ def build_company_context(company: Company) -> dict[str, Any]:
             "identifiers": identifiers,
         },
         "headline": headline,
+        "ratios": highlight_ratios(headline),
+        "trend": trend_chart(revenue_series),
         "statements": statements,
         "metrics": metric_rows,
         "leadership": leadership,
@@ -434,7 +430,7 @@ def _featured_candidate(company: Company, ctx: dict[str, Any], href: str) -> dic
         "href": href,
         "facts": ctx["counts"]["facts"],
         "filings": ctx["counts"]["filings"],
-        "headline": [h for h in ctx["headline"] if h["concept"] in FEATURED_CONCEPTS][:3],
+        "headline": [h for h in ctx["headline"] if h["key"] in FEATURED_KPIS][:3],
         # Whether the company page renders a "#leadership" anchor, so the landing
         # page only deep-links to sections that actually exist (leadership sync is
         # best-effort and may yield nothing).
@@ -483,10 +479,17 @@ def _write_macro_section(out: Path, site: dict[str, str], stamp: str) -> dict[st
     if not bundles:
         return {"has_macro": False, "hrefs": [], "bundle_count": 0, "series_count": 0}
 
-    macro_ctx = {"generated_at": stamp, "site": site, "root": "../", "has_macro": True}
+    macro_ctx = {
+        "generated_at": stamp,
+        "site": site,
+        "root": "../",
+        "has_macro": True,
+        "nav": "macro",
+        "bundles": bundles,
+    }
     (out / "macro").mkdir(parents=True, exist_ok=True)
     (out / "macro" / "index.html").write_text(
-        render_to_string("staticsite/macro.html", {"bundles": bundles, **macro_ctx}),
+        render_to_string("staticsite/macro.html", macro_ctx),
         encoding="utf-8",
     )
     hrefs = ["macro/index.html"]
@@ -519,6 +522,19 @@ def _write_macro_section(out: Path, site: dict[str, str], stamp: str) -> dict[st
     }
 
 
+def _write_assets(out: Path, index_rows: list[dict[str, Any]]) -> None:
+    """Shared CSS/JS plus the company list behind the top bar's search.
+
+    The list is a script, not JSON to fetch, so search also works from ``file://``.
+    """
+    shutil.copytree(ASSETS_DIR, out / "assets", dirs_exist_ok=True)
+    keys = ("name", "ticker", "cik", "sic_description", "href")
+    companies = json.dumps([{k: r[k] for k in keys} for r in index_rows])
+    (out / "assets" / "companies.js").write_text(
+        f"window.FREDGAR_COMPANIES = {companies};\n", encoding="utf-8"
+    )
+
+
 def generate_site(
     companies: Iterable[Company],
     output_dir: str | Path,
@@ -548,6 +564,7 @@ def generate_site(
         ctx["generated_at"] = stamp
         ctx["site"] = site
         ctx["root"] = "../../"
+        ctx["nav"] = "companies"
         ctx["has_macro"] = macro["has_macro"]
         cdir = out / "companies" / company.cik
         cdir.mkdir(parents=True, exist_ok=True)
@@ -584,12 +601,16 @@ def generate_site(
     landing_ctx = _build_landing_context(index_rows, featured_candidates)
     (out / "index.html").write_text(
         render_to_string(
-            "staticsite/index.html", {"companies": index_rows, **landing_ctx, **base_ctx}
+            "staticsite/index.html",
+            {"companies": index_rows, "nav": "home", **landing_ctx, **base_ctx},
         ),
         encoding="utf-8",
     )
+    _write_assets(out, index_rows)
     (out / "about.html").write_text(
-        render_to_string("staticsite/about.html", {"company_count": pages, **base_ctx}),
+        render_to_string(
+            "staticsite/about.html", {"company_count": pages, "nav": "about", **base_ctx}
+        ),
         encoding="utf-8",
     )
     (out / "companies.json").write_text(
