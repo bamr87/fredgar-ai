@@ -8,7 +8,7 @@
 django>=6.1.4,<7
 djangorestframework>=3.18.3
 django-filter>=26.2
-dj-database-url>=2.2
+dj-database-url>=3.2.0
 psycopg2-binary>=2.9.13
 django-cors-headers>=4.3
 drf-spectacular>=0.30.0          # OpenAPI 3 schema + Swagger/Redoc docs
