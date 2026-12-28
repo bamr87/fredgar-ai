@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.4.0](https://github.com/bamr87/fredgar-ai/compare/v0.3.0...v0.4.0) (2026-12-28)
+
+
+### Features
+
+* **static-site:** align the public mirror with the app's design and figures ([421846a](https://github.com/bamr87/fredgar-ai/commit/421846a4ef253ec51ffbbf54761369eecf059a56))
+* **static-site:** align the public mirror with the app's design and figures ([19a2487](https://github.com/bamr87/fredgar-ai/commit/19a24876b7d6c76cc2e7e2ee65d68d9de2e0254f))
+
+
+### Bug Fixes
+
+* **frontend:** show current revenue and same-period ratios, fix layout overflow ([a0116ba](https://github.com/bamr87/fredgar-ai/commit/a0116baddb1f15138774d4103cd1d5e32de080a3))
+* **static-site:** resolve search links from the script URL, not a DOM attribute ([9f9646e](https://github.com/bamr87/fredgar-ai/commit/9f9646e1834c3aa7c0e8cbc2c95d35e8529e0ebe))
+
 ## [0.3.0](https://github.com/bamr87/fredgar-ai/compare/v0.2.3...v0.3.0) (2026-11-18)
 
 
